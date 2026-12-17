@@ -10,12 +10,12 @@ import logo from '../../assets/brand/altus-logo.png';
 /*
  * Pages seen before sign-in (D143, D144), after the owner's chosen design: a pale grey page
  * with one white card. On the left, a blue panel of soft waves with the Altus logo, "Welcome to
- * the HR Desktop" and the applications it comprises. On the right, "Get Started Now": AMS
+ * the Altus Portal" and the applications it comprises. On the right, "Get Started Now": AMS
  * branch staff's phone number and PIN with an indigo Log In button, then "Or" and Login with
  * Microsoft for everyone with an Altus Microsoft 365 account.
  */
 
-// The applications in the HR Desktop so far (those on the Applications page that are built).
+// The applications in the Altus Portal so far (those on the Applications page that are built).
 const APPS = [
   { name: 'Leave Management', icon: CalendarCheck },
   { name: 'Employee Management', icon: Users },
@@ -61,7 +61,7 @@ function AuthLayout({ title, sub, children }) {
                 className="inline-block bg-clip-text text-[2.25rem] font-extrabold tracking-tight text-transparent md:text-[2.75rem]"
                 style={{ backgroundImage: 'linear-gradient(90deg, #ffffff 0%, #9cecff 45%, #ffc47a 100%)' }}
               >
-                HR Desktop
+                Altus Portal
               </span>
             </h1>
           </div>
