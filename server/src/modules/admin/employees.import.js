@@ -28,7 +28,15 @@ const personKey = (s) =>
     .trim()
     .replace(/\s+/g, ' ')
     .toLowerCase();
+// Every row needs these. A file may leave a column out (D146): its rows are then listed as
+// missing that value, and the rows that do have everything can still be imported.
 const REQUIRED_COLUMNS = ['employee_number', 'first_name', 'last_name', 'employment_start_date'];
+const REQUIRED_FIELD = {
+  employee_number: 'employeeNumber',
+  first_name: 'firstName',
+  last_name: 'lastName',
+  employment_start_date: 'employmentStartDate',
+};
 export const MAX_IMPORT_ROWS = 2000;
 
 /** Neutralise spreadsheet formula prefixes in imported text. */
@@ -61,11 +69,15 @@ export async function validateImport(db, csvText) {
   if (records.length === 0) throw badRequest('The file has no data rows.');
   if (records.length > MAX_IMPORT_ROWS) throw badRequest(`Import at most ${MAX_IMPORT_ROWS} rows at a time.`);
 
+  // Columns the system does not use are ignored, and missing ones are checked row by row (D146).
   const header = Object.keys(records[0]);
-  const missing = REQUIRED_COLUMNS.filter((c) => !header.includes(c));
-  if (missing.length) throw badRequest(`Missing required column(s): ${missing.join(', ')}.`);
-  const unknown = header.filter((c) => !ALL_COLUMNS.includes(c));
-  if (unknown.length) throw badRequest(`Unrecognised column(s): ${unknown.join(', ')}.`);
+  const missingColumns = REQUIRED_COLUMNS.filter((c) => !header.includes(c));
+  const ignoredColumns = header.filter((c) => c && !ALL_COLUMNS.includes(c));
+  if (!header.some((c) => ALL_COLUMNS.includes(c))) {
+    throw badRequest(
+      'None of the column names in the first row are ones the import uses. Download the template to see them.',
+    );
+  }
 
   const companies = await db('companies').select('id', 'code', 'name', 'is_active');
   const companyByCode = new Map(companies.map((c) => [c.code.toUpperCase(), c]));
@@ -136,8 +148,13 @@ export async function validateImport(db, csvText) {
       employmentStartDate: raw.employment_start_date,
       employmentEndDate: raw.employment_end_date || null,
     });
+    const missingFields = REQUIRED_COLUMNS.filter((c) => !raw[c]);
+    for (const c of missingFields) errors.push(`${c} is missing`);
     if (!parsed.success) {
-      for (const issue of parsed.error.issues) errors.push(`${issue.path.join('.')} ${issue.message}`);
+      const reported = new Set(missingFields.map((c) => REQUIRED_FIELD[c]));
+      for (const issue of parsed.error.issues) {
+        if (!reported.has(issue.path[0])) errors.push(`${issue.path.join('.')} ${issue.message}`);
+      }
     }
     if (raw.employee_number && existingByNumber.has(raw.employee_number)) {
       errors.push('employee_number already exists in the system');
@@ -328,7 +345,16 @@ export async function validateImport(db, csvText) {
   return {
     totalRows: rows.length,
     validRows: rows.filter((r) => r.errors.length === 0).length,
-    rows: rows.map(({ line, employeeNumber, name, errors }) => ({ line, employeeNumber, name, errors })),
+    rows: rows.map(({ line, employeeNumber, name, firstName, lastName, errors }) => ({
+      line,
+      employeeNumber,
+      name,
+      firstName,
+      lastName,
+      errors,
+    })),
+    missingColumns,
+    ignoredColumns,
     newCompanies: [...newCompanies].map(([code, name]) => ({ code, name })),
     newDepartments: [...newDepartments.values()].map((d) => ({
       company:

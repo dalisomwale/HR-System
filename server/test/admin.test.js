@@ -491,6 +491,50 @@ describe('employee import', () => {
     expect(errs[6]).toMatch(/company_code ZZZ does not exist; add company_name to create it/);
   });
 
+  it('ignores columns it does not use and lists rows missing a required value (D146)', async () => {
+    await company('AFS', 'Altus Financial Services Limited');
+    const csv = [
+      'Employee Number,First Name,Last Name,Company Code,Employment Start Date,NRC,Bank Account',
+      'M1,Ann,One,AFS,2025-01-06,111/11/1,123',
+      'M2,Ben,,AFS,2025-01-06,222/22/2,456',
+      ',Cara,Three,AFS,,333/33/3,789',
+    ].join('\n');
+    const preview = await post('/api/admin/employees/import/preview', { csv });
+    expect(preview.status, JSON.stringify(preview.body)).toBe(200);
+    expect(preview.body).toMatchObject({
+      totalRows: 3,
+      validRows: 1,
+      missingColumns: [],
+      ignoredColumns: ['nrc', 'bank_account'],
+    });
+    expect(preview.body.rows[0]).toMatchObject({ firstName: 'Ann', lastName: 'One', errors: [] });
+    expect(preview.body.rows[1].errors).toEqual(['last_name is missing']);
+    expect(preview.body.rows[2].errors).toEqual([
+      'employee_number is missing',
+      'employment_start_date is missing',
+    ]);
+
+    const res = await post('/api/admin/employees/import/commit', { csv, skipInvalid: true });
+    expect(res.status, JSON.stringify(res.body)).toBe(201);
+    expect(res.body).toMatchObject({ imported: 1, skipped: 2 });
+    expect(await db('employees').where({ employee_number: 'M1' }).first()).toBeDefined();
+  });
+
+  it('checks a file without a required column row by row instead of refusing it', async () => {
+    await company('AFS', 'Altus Financial Services Limited');
+    const csv = ['employee_number,first_name,last_name,company_code', 'S1,Ann,One,AFS'].join('\n');
+    const res = await post('/api/admin/employees/import/preview', { csv });
+    expect(res.status, JSON.stringify(res.body)).toBe(200);
+    expect(res.body).toMatchObject({ validRows: 0, missingColumns: ['employment_start_date'] });
+    expect(res.body.rows[0].errors).toEqual(['employment_start_date is missing']);
+  });
+
+  it('refuses a file with none of the import columns', async () => {
+    const res = await post('/api/admin/employees/import/preview', { csv: 'Name,Phone\nAnn One,0977' });
+    expect(res.status).toBe(400);
+    expect(res.body.error?.message ?? JSON.stringify(res.body)).toMatch(/None of the column names/);
+  });
+
   it('refuses the whole file if any row is invalid', async () => {
     await company('AFS', 'Altus Financial Services Limited');
     const csv = [header, 'D1,Ann,One,,,AFS,,,2025-01-06,', 'D2,Ben,,,,AFS,,,2025-01-06,'].join('\n');

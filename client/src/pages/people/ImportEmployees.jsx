@@ -83,7 +83,7 @@ export function ImportEmployees() {
     <div className="grid gap-4">
       <Section
         title="Columns"
-        description="Upload an Excel workbook (.xlsx) or a CSV file. The first row must contain these column names; in Excel, only the first sheet is read."
+        description="Upload an Excel workbook (.xlsx) or a CSV file with these column names in the first row; in Excel, only the first sheet is read. Other columns are ignored. A row without an employee number, first name, last name, start date or company is left out, and the rows that have them can still be imported."
         actions={
           <div className="flex flex-wrap gap-2">
             {[
@@ -196,6 +196,25 @@ export function ImportEmployees() {
             {commit.isError && (
               <div className="mb-4">
                 <Notice tone="danger">{commit.error.message}</Notice>
+              </div>
+            )}
+            {result.missingColumns?.length > 0 && (
+              <div className="mb-4">
+                <Notice tone="danger" title="Columns Missing From The File">
+                  {result.missingColumns.join(', ')}. Every row needs{' '}
+                  {result.missingColumns.length === 1 ? 'this value' : 'these values'}, so add{' '}
+                  {result.missingColumns.length === 1 ? 'the column' : 'the columns'} and upload the file
+                  again.
+                </Notice>
+              </div>
+            )}
+            {result.ignoredColumns?.length > 0 && (
+              <div className="mb-4">
+                <Notice tone="neutral" title="Columns Ignored">
+                  {result.ignoredColumns.join(', ')}. The import does not use{' '}
+                  {result.ignoredColumns.length === 1 ? 'this column' : 'these columns'}, so{' '}
+                  {result.ignoredColumns.length === 1 ? 'it is' : 'they are'} left out.
+                </Notice>
               </div>
             )}
             {ready && result.newCompanies?.length > 0 && (
