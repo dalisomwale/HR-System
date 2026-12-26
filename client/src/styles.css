@@ -401,12 +401,15 @@
     position: absolute;
     top: 8px;
     right: 8px;
-    font-size: 0.72rem;
+    min-width: 1.5rem;
+    text-align: center;
+    font-size: 0.78rem;
     font-weight: 700;
-    color: var(--tone);
-    background: #fff;
-    padding: 1px 7px;
+    color: #fff;
+    background: #dc2626;
+    padding: 2px 7px;
     border-radius: 999px;
+    box-shadow: 0 0 0 2px #fff;
   }
   .tone-receive {
     --tone: #0e7a53;

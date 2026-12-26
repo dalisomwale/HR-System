@@ -213,6 +213,7 @@ describe('team notifications apart from their own (D147)', () => {
       unread: 2,
       own: 1,
       team: 1,
+      leave: 2,
     });
 
     // Mark all as read on one page leaves the other alone.
@@ -221,6 +222,7 @@ describe('team notifications apart from their own (D147)', () => {
       unread: 1,
       own: 1,
       team: 0,
+      leave: 1,
     });
   });
 
@@ -231,6 +233,20 @@ describe('team notifications apart from their own (D147)', () => {
       unread: 1,
       own: 1,
       team: 0,
+      leave: 1,
+    });
+  });
+
+  it('counts only leave notifications for the Leave Management tile (D148)', async () => {
+    await submitAnnual();
+    await notify(db, {
+      recipients: [mgr.id],
+      event: 'REQUISITION_DIRECTOR',
+      title: 'A requisition to approve',
+    });
+    expect((await as(mgr).get('/api/notifications/unread-count')).body).toMatchObject({
+      unread: 2,
+      leave: 1,
     });
   });
 

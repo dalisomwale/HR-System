@@ -3,8 +3,13 @@ import { api } from '../../lib/api.js';
 
 /* Shared by the Performance Management pages (D115). */
 
-export const usePf = () =>
-  useQuery({ queryKey: ['pf-me'], queryFn: () => api.get('/api/performance/me'), staleTime: 30_000 });
+export const usePf = (options) =>
+  useQuery({
+    queryKey: ['pf-me'],
+    queryFn: () => api.get('/api/performance/me'),
+    staleTime: 30_000,
+    ...options,
+  });
 
 export const RATINGS = [
   [5, 'Outstanding'],

@@ -4,8 +4,13 @@ import { api } from '../../lib/api.js';
 
 /* Shared by the AMS cash and float pages (D117). */
 
-export const useFloat = () =>
-  useQuery({ queryKey: ['float-me'], queryFn: () => api.get('/api/float/me'), staleTime: 20_000 });
+export const useFloat = (options) =>
+  useQuery({
+    queryKey: ['float-me'],
+    queryFn: () => api.get('/api/float/me'),
+    staleTime: 20_000,
+    ...options,
+  });
 
 const k2 = new Intl.NumberFormat('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 export const money = (n) => `K${k2.format(Number(n) || 0)}`;

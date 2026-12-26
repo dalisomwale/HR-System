@@ -5,7 +5,7 @@ import { writeAudit } from '../audit/audit.service.js';
 import { asyncHandler, idParam, pagination } from '../../utils/validation.js';
 import { badRequest, conflict, notFound } from '../../utils/errors.js';
 import { notify, notificationSettings } from './notify.service.js';
-import { TEAM_EVENTS, leaveNotificationSettings, notificationByKey } from './catalog.js';
+import { LEAVE_EVENTS, TEAM_EVENTS, leaveNotificationSettings, notificationByKey } from './catalog.js';
 
 const view = (n) => ({
   id: n.id,
@@ -30,6 +30,7 @@ export function notificationRoutes({ db }) {
   const mine = (req, scope = '') => {
     const q = db('notifications').where({ recipient_id: req.user.id });
     if (scope === 'team') q.whereIn('event_type', TEAM_EVENTS);
+    else if (scope === 'leave') q.whereIn('event_type', LEAVE_EVENTS);
     else if (scope === 'own' && hasTeamSection(req.user)) q.whereNotIn('event_type', TEAM_EVENTS);
     return q;
   };
@@ -68,6 +69,8 @@ export function notificationRoutes({ db }) {
         unread: await unreadIn(req),
         own: await unreadIn(req, 'own'),
         team: hasTeamSection(req.user) ? await unreadIn(req, 'team') : 0,
+        // Leave notifications only, for the Leave Management tile on Applications (D148).
+        leave: await unreadIn(req, 'leave'),
       });
     }),
   );

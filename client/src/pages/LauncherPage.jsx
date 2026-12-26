@@ -11,7 +11,12 @@ import {
 import AppFrame from '../layouts/AppFrame.jsx';
 import { ActionTile, ActionTiles, PageHeader, TodayDate } from '../components/ui.jsx';
 import { can, hasRole, seesWholeGroup, useMe } from '../lib/auth.jsx';
+import { useQuery } from '@tanstack/react-query';
+import { api } from '../lib/api.js';
 import { useRq } from './requisitions/rq.js';
+import { useFloat } from './float/fl.js';
+import { useRc } from './recruitment/rc.js';
+import { usePf } from './performance/pf.js';
 
 /*
  * The first page after sign-in: the Altus Group HR applications. Leave management is live
@@ -108,6 +113,11 @@ const TONES = {
   profile: 'reports',
 };
 
+// What is waiting in each application, shown on its tile (D148).
+const LIVE = { refetchInterval: 30_000, refetchOnWindowFocus: true };
+const sum = (...ns) => ns.reduce((t, n) => t + (Number(n) || 0), 0);
+const badgeOf = (n) => (n > 99 ? '99+' : n > 0 ? String(n) : undefined);
+
 export default function LauncherPage() {
   const { data: me } = useMe();
   const seesAll = seesWholeGroup(me) || can(me, 'people.view') || hasRole(me, 'HR_ADMIN');
@@ -121,6 +131,23 @@ export default function LauncherPage() {
           ? can(me, a.needs)
           : a.everyone || seesAll,
   );
+  const shown = new Set(apps.map((a) => a.id));
+  const unread = useQuery({
+    queryKey: ['unread-count'],
+    queryFn: () => api.get('/api/notifications/unread-count'),
+    ...LIVE,
+  });
+  const fl = useFloat({ ...LIVE, enabled: shown.has('float') });
+  const rc = useRc(LIVE);
+  const pf = usePf(LIVE);
+  const c = (q) => q.data?.counts ?? {};
+  const waiting = {
+    leave: unread.data?.leave,
+    requisitions: rq.data?.waiting,
+    float: sum(c(fl).approvals, c(fl).requisitions, c(fl).daysToSign),
+    recruitment: sum(c(rc).toReview, c(rc).toApprove, c(rc).feedbackDue),
+    performance: sum(c(pf).mine, c(pf).team, c(pf).signoff, c(pf).probation),
+  };
 
   return (
     <AppFrame>
@@ -135,6 +162,7 @@ export default function LauncherPage() {
             desc={app.description}
             tone={TONES[app.id]}
             off={app.comingSoon}
+            badge={badgeOf(Number(waiting[app.id]) || 0)}
           />
         ))}
       </ActionTiles>

@@ -3,8 +3,13 @@ import { api } from '../../lib/api.js';
 
 /* Shared by the Recruitment Management pages (D114). */
 
-export const useRc = () =>
-  useQuery({ queryKey: ['rc-me'], queryFn: () => api.get('/api/recruitment/me'), staleTime: 30_000 });
+export const useRc = (options) =>
+  useQuery({
+    queryKey: ['rc-me'],
+    queryFn: () => api.get('/api/recruitment/me'),
+    staleTime: 30_000,
+    ...options,
+  });
 export const useRcOptions = () =>
   useQuery({
     queryKey: ['rc-options'],

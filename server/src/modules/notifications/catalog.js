@@ -200,6 +200,8 @@ export const LEAVE_NOTIFICATION_GROUPS = [
 ];
 
 export const LEAVE_NOTIFICATIONS = LEAVE_NOTIFICATION_GROUPS.flatMap((g) => g.items);
+/** Every leave notification's events, counted on the Leave Management tile (D148). */
+export const LEAVE_EVENTS = LEAVE_NOTIFICATIONS.flatMap((n) => n.events);
 /** Events about a manager's team, listed under Department Manager › Notifications (D147). */
 export const TEAM_EVENTS = LEAVE_NOTIFICATION_GROUPS.filter((g) => g.team).flatMap((g) =>
   g.items.flatMap((n) => n.events),
