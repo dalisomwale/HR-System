@@ -4,7 +4,7 @@ import { getSetting } from '../leave/policy.service.js';
 import { runOnce } from '../leave/jobs.service.js';
 import { workingCalendar, stageSince } from '../leave/working-days.js';
 import { notify, hrOfficers } from './notify.service.js';
-import { approversFor } from './leave-events.js';
+import { departmentManagers, teamApprovers } from './leave-events.js';
 
 const SYSTEM = { actorType: 'SYSTEM' };
 const fmt = new Intl.DateTimeFormat('en-GB', {
@@ -313,12 +313,16 @@ export async function remindLeaveStarting(db, today = todayInLusaka()) {
     .where('r.is_sensitive', false)
     .whereNotExists(notSent(db, 'TEAM_LEAVE_STARTS'))) {
     const manager = r.emp_manager_id ?? r.assigned_manager_id;
-    if (!manager || manager === r.employee_id) continue;
+    // The manager and the department's managers (D147).
+    const told = [...new Set([manager, ...(await departmentManagers(db, r.employee_id))])].filter(
+      (id) => id && id !== r.employee_id,
+    );
+    if (!told.length) continue;
     const who = `${r.first_name} ${r.last_name}`;
     const back = cal.next(r.end_date);
     await db.transaction((trx) =>
       notify(trx, {
-        recipients: [manager],
+        recipients: told,
         event: 'TEAM_LEAVE_STARTS',
         title: `${who} is on leave from ${day(r.start_date)}`,
         body: `${datesOf(r)}; back on ${day(back)}.`,
@@ -401,7 +405,7 @@ export async function remindUndecidedBeforeStart(db, today = todayInLusaka()) {
     await db.transaction(async (trx) =>
       notify(trx, {
         recipients: (atManager
-          ? await approversFor(trx, r.assigned_manager_id)
+          ? await teamApprovers(trx, r.assigned_manager_id, r.employee_id)
           : await hrOfficers(trx, [r.employee_id])
         ).filter((id) => id !== r.employee_id),
         event: 'LEAVE_UNDECIDED_SOON',

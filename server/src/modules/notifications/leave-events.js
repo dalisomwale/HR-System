@@ -1,5 +1,6 @@
 import { todayInLusaka } from '../../utils/dates.js';
 import { notify, hrOfficers } from './notify.service.js';
+import { departmentManagersOf } from '../org/department-manager.js';
 
 /*
  * Who hears about each step of a leave request, and what they are told. Called inside the
@@ -50,6 +51,22 @@ export async function approversFor(trx, managerId) {
   return [managerId, ...delegates];
 }
 
+/**
+ * The employee's Department Managers: the position, or a Leave role that approves for the whole
+ * department. They hear about their department's leave as well as the line manager (D147).
+ */
+export async function departmentManagers(trx, employeeId) {
+  const employee = await trx('employees').where({ id: employeeId }).first('id', 'department_id');
+  return departmentManagersOf(trx, employee);
+}
+
+/** Who acts at the manager stage: the manager, anyone covering them, and the department's managers. */
+export async function teamApprovers(trx, managerId, employeeId) {
+  return [
+    ...new Set([...(await approversFor(trx, managerId)), ...(await departmentManagers(trx, employeeId))]),
+  ];
+}
+
 const without = (ids, ...out) => ids.filter((id) => !out.includes(id));
 
 async function toStage(trx, r, actorId) {
@@ -57,7 +74,11 @@ async function toStage(trx, r, actorId) {
   const who = `${r.first_name} ${r.last_name}`;
   if (r.status === 'PENDING_MANAGER_APPROVAL') {
     await notify(trx, {
-      recipients: without(await approversFor(trx, r.assigned_manager_id), actorId, r.employee_id),
+      recipients: without(
+        await teamApprovers(trx, r.assigned_manager_id, r.employee_id),
+        actorId,
+        r.employee_id,
+      ),
       event: 'LEAVE_AWAITING_MANAGER',
       title: `Leave request to review: ${who}`,
       body: `${who} has requested ${r.type_name.toLowerCase()} for ${dates(r)} (${daysText(r.chargeable_days)}).`,
@@ -213,7 +234,7 @@ export async function leaveRequestEvent(
     });
     if (!notifyApprovers) return;
     const recipients = previousManagerId
-      ? await approversFor(trx, previousManagerId)
+      ? await teamApprovers(trx, previousManagerId, r.employee_id)
       : await hrOfficers(trx, [r.employee_id]);
     await notify(trx, {
       recipients: without(recipients, actorId, r.employee_id),
@@ -259,7 +280,11 @@ export async function leaveRequestEvent(
   if (kind.startsWith('HR_') && r.assigned_manager_id) {
     const outcome = TEAM_OUTCOME[kind];
     await notify(trx, {
-      recipients: without([r.assigned_manager_id], actorId, r.employee_id),
+      recipients: without(
+        [r.assigned_manager_id, ...(await departmentManagers(trx, r.employee_id))],
+        actorId,
+        r.employee_id,
+      ),
       event: `LEAVE_${kind}_FYI`,
       title: `${who}'s leave was ${outcome}`,
       body: `${r.reference}: ${dates(r)}.`,
@@ -302,7 +327,7 @@ export async function changeRequestEvent(trx, kind, changeId, { actorId } = {}) 
     const atHr = c.status === 'PENDING_HR_APPROVAL';
     const recipients = atHr
       ? await hrOfficers(trx, [actorId, r.employee_id])
-      : without(await approversFor(trx, c.assigned_manager_id), actorId, r.employee_id);
+      : without(await teamApprovers(trx, c.assigned_manager_id, r.employee_id), actorId, r.employee_id);
     await notify(trx, {
       recipients,
       event: atHr ? 'CHANGE_AWAITING_HR' : 'CHANGE_AWAITING_MANAGER',
@@ -384,7 +409,11 @@ export async function changeRequestEvent(trx, kind, changeId, { actorId } = {}) 
   });
   if (approved && c.assigned_manager_id) {
     await notify(trx, {
-      recipients: without([c.assigned_manager_id], actorId, r.employee_id),
+      recipients: without(
+        [c.assigned_manager_id, ...(await departmentManagers(trx, r.employee_id))],
+        actorId,
+        r.employee_id,
+      ),
       event: 'CHANGE_HR_APPROVED_FYI',
       title: `${who}'s leave ${label} was approved`,
       body: `${r.reference}: ${dates(r)}.`,

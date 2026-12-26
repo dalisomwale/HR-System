@@ -120,7 +120,9 @@ export const LEAVE_NOTIFICATION_GROUPS = [
   },
   {
     title: 'Managers and delegates',
-    hint: 'Sent to the person who approves at the manager stage, and to anyone covering for them.',
+    hint: 'Sent to the person who approves at the manager stage, anyone covering for them, and the Department Managers of the employee’s department.',
+    // Shown under Department Manager › Notifications, apart from their own leave (D147).
+    team: true,
     items: [
       {
         key: 'awaiting_manager',
@@ -160,7 +162,7 @@ export const LEAVE_NOTIFICATION_GROUPS = [
       {
         key: 'team_starts',
         label: 'Team Member Going On Leave',
-        description: 'The working day before someone who reports to them starts approved leave.',
+        description: 'The working day before someone in their team or department starts approved leave.',
         events: ['TEAM_LEAVE_STARTS'],
         email: false,
       },
@@ -198,6 +200,10 @@ export const LEAVE_NOTIFICATION_GROUPS = [
 ];
 
 export const LEAVE_NOTIFICATIONS = LEAVE_NOTIFICATION_GROUPS.flatMap((g) => g.items);
+/** Events about a manager's team, listed under Department Manager › Notifications (D147). */
+export const TEAM_EVENTS = LEAVE_NOTIFICATION_GROUPS.filter((g) => g.team).flatMap((g) =>
+  g.items.flatMap((n) => n.events),
+);
 const BY_KEY = new Map(LEAVE_NOTIFICATIONS.map((n) => [n.key, n]));
 const BY_EVENT = new Map(LEAVE_NOTIFICATIONS.flatMap((n) => n.events.map((e) => [e, n])));
 export const notificationByKey = (key) => BY_KEY.get(key);

@@ -73,13 +73,17 @@ const MY_WORK = [
   { to: '/home', label: 'Home', icon: House },
   { to: '/leave/apply', label: 'Apply For Leave', icon: CalendarPlus },
   { to: '/leave/balances', label: 'My Leave Balances', icon: Scale },
-  { to: '/notifications', label: 'Notifications', icon: Bell, count: 'unread' },
+  { to: '/notifications', label: 'Notifications', icon: Bell, count: 'own' },
 ];
+/** Menu counts that are unread notifications (the others are work waiting). */
+const UNREAD_COUNTS = new Set(['unread', 'own', 'team']);
 const MANAGER = [
   { to: '/team', label: 'Departmental Overview', icon: UsersRound, end: true },
   { to: '/team/members', label: 'Members', icon: Users, managersOnly: true },
   { to: '/approvals', label: 'Approvals', icon: ClipboardCheck },
   { to: '/delegation', label: 'Delegation', icon: UserCheck },
+  // Notifications about their team, apart from their own (D147).
+  { to: '/team/notifications', label: 'Notifications', icon: Bell, count: 'team' },
 ];
 // HR: each item shows when the person's Leave management role includes it (D108).
 const HR = [
@@ -379,7 +383,7 @@ function NavItems({ items, onNavigate, counts = {} }) {
               {count && counts[count] > 0 && (
                 <span className="ml-auto min-w-5 rounded-full bg-danger px-1.5 text-center text-[0.7rem] leading-5 font-semibold text-white">
                   {counts[count] > 99 ? '99+' : counts[count]}
-                  <span className="sr-only">{count === 'unread' ? ' unread' : ' waiting'}</span>
+                  <span className="sr-only">{UNREAD_COUNTS.has(count) ? ' unread' : ' waiting'}</span>
                 </span>
               )}
             </NavLink>
@@ -675,6 +679,7 @@ function LeaveNav({ user, counts, onNavigate }) {
         <NavGroup
           title="Department Manager"
           items={MANAGER.filter((i) => !i.managersOnly || user.isManager)}
+          counts={counts}
           onNavigate={onNavigate}
         />
       )}
@@ -706,14 +711,19 @@ export default function AppShell() {
   const inFloat = pathname === '/float' || pathname.startsWith('/float/');
   const placeBase = pathname.match(/^\/people\/(companies|departments)\/\d+/)?.[0] ?? null;
   const [menuOpen, setMenuOpen] = useState(false);
-  // Unread notifications, refreshed every minute and when the window regains focus.
+  // Unread notifications, refreshed every 30 seconds and when the window regains focus: all of
+  // them, the person's own, and those about their team (D147).
   const unread = useQuery({
     queryKey: ['unread-count'],
     queryFn: () => api.get('/api/notifications/unread-count'),
-    refetchInterval: 60_000,
+    refetchInterval: 30_000,
     refetchOnWindowFocus: true,
   });
-  const counts = { unread: unread.data?.unread ?? 0 };
+  const counts = {
+    unread: unread.data?.unread ?? 0,
+    own: unread.data?.own ?? unread.data?.unread ?? 0,
+    team: unread.data?.team ?? 0,
+  };
 
   // While the menu is open on a phone or tablet the page behind it stays still; Escape closes it.
   useEffect(() => {

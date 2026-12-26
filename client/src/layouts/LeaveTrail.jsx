@@ -18,6 +18,7 @@ const PAGES = {
   '/notifications': 'Notifications',
   '/team': 'Departmental Overview',
   '/team/members': 'Members',
+  '/team/notifications': 'Department Notifications',
   '/approvals': 'Approvals',
   '/delegation': 'Delegation',
   '/hr/approvals': 'HR Approvals',

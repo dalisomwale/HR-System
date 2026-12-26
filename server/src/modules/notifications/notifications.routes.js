@@ -5,7 +5,7 @@ import { writeAudit } from '../audit/audit.service.js';
 import { asyncHandler, idParam, pagination } from '../../utils/validation.js';
 import { badRequest, conflict, notFound } from '../../utils/errors.js';
 import { notify, notificationSettings } from './notify.service.js';
-import { leaveNotificationSettings, notificationByKey } from './catalog.js';
+import { TEAM_EVENTS, leaveNotificationSettings, notificationByKey } from './catalog.js';
 
 const view = (n) => ({
   id: n.id,
@@ -17,29 +17,58 @@ const view = (n) => ({
   createdAt: n.created_at,
 });
 
-/** The signed-in person's own notifications. */
+/** Whether the person has the Department Manager section in the Leave menu (as in AppShell). */
+const hasTeamSection = (u) => Boolean(u.isManager || u.isDelegate || u.roles?.includes('HR_ADMIN'));
+
+/**
+ * The signed-in person's own notifications. Those about their team are listed apart, under
+ * Department Manager › Notifications (scope=team); the rest under My Leaves (scope=own). Someone
+ * without that section sees everything under My Leaves, so nothing is out of reach (D147).
+ */
 export function notificationRoutes({ db }) {
   const router = Router();
-  const mine = (req) => db('notifications').where({ recipient_id: req.user.id });
+  const mine = (req, scope = '') => {
+    const q = db('notifications').where({ recipient_id: req.user.id });
+    if (scope === 'team') q.whereIn('event_type', TEAM_EVENTS);
+    else if (scope === 'own' && hasTeamSection(req.user)) q.whereNotIn('event_type', TEAM_EVENTS);
+    return q;
+  };
+  const scopeOf = (req) =>
+    z
+      .enum(['team', 'own', ''])
+      .catch('')
+      .parse(req.query.scope ?? '');
+  const unreadIn = async (req, scope) =>
+    Number((await mine(req, scope).whereNull('read_at').count({ n: '*' }).first()).n);
 
   router.get(
     '/',
     asyncHandler(async (req, res) => {
       const { page, pageSize, offset } = pagination(req.query, { defaultSize: 20, maxSize: 50 });
       const unreadOnly = req.query.unread === '1';
-      const q = mine(req).modify((x) => unreadOnly && x.whereNull('read_at'));
+      const scope = scopeOf(req);
+      const q = mine(req, scope).modify((x) => unreadOnly && x.whereNull('read_at'));
       const total = await q.clone().count({ n: '*' }).first();
-      const unread = await mine(req).whereNull('read_at').count({ n: '*' }).first();
       const rows = await q.orderBy('id', 'desc').limit(pageSize).offset(offset);
-      res.json({ items: rows.map(view), page, pageSize, total: Number(total.n), unread: Number(unread.n) });
+      res.json({
+        items: rows.map(view),
+        page,
+        pageSize,
+        total: Number(total.n),
+        unread: await unreadIn(req, scope),
+      });
     }),
   );
 
   router.get(
     '/unread-count',
     asyncHandler(async (req, res) => {
-      const unread = await mine(req).whereNull('read_at').count({ n: '*' }).first();
-      res.set('Cache-Control', 'no-store').json({ unread: Number(unread.n) });
+      // All, and split as the two Notifications items in the Leave menu show them (D147).
+      res.set('Cache-Control', 'no-store').json({
+        unread: await unreadIn(req),
+        own: await unreadIn(req, 'own'),
+        team: hasTeamSection(req.user) ? await unreadIn(req, 'team') : 0,
+      });
     }),
   );
 
@@ -58,7 +87,7 @@ export function notificationRoutes({ db }) {
   router.post(
     '/read-all',
     asyncHandler(async (req, res) => {
-      const changed = await mine(req).whereNull('read_at').update({ read_at: db.fn.now() });
+      const changed = await mine(req, scopeOf(req)).whereNull('read_at').update({ read_at: db.fn.now() });
       res.json({ marked: changed });
     }),
   );

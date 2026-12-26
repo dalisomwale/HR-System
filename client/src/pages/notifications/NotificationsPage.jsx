@@ -13,15 +13,19 @@ import {
   Select,
 } from '../../components/ui.jsx';
 
-export default function NotificationsPage() {
+/**
+ * A person's notifications. Leave › My Leaves › Notifications shows their own (scope "own");
+ * Leave › Department Manager › Notifications shows the ones about their team (scope "team", D147).
+ */
+export default function NotificationsPage({ scope = 'own', title = 'Notifications' }) {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const [page, setPage] = useState(1);
   const [unread, setUnread] = useState('');
   const [busy, setBusy] = useState(false);
   const q = useQuery({
-    queryKey: ['notifications', page, unread],
-    queryFn: () => api.get(`/api/notifications${qs({ page, unread })}`),
+    queryKey: ['notifications', scope, page, unread],
+    queryFn: () => api.get(`/api/notifications${qs({ scope, page, unread })}`),
   });
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ['notifications'] });
@@ -41,7 +45,7 @@ export default function NotificationsPage() {
   const readAll = async () => {
     setBusy(true);
     try {
-      await api.post('/api/notifications/read-all');
+      await api.post(`/api/notifications/read-all${qs({ scope })}`);
       refresh();
     } finally {
       setBusy(false);
@@ -51,7 +55,7 @@ export default function NotificationsPage() {
   return (
     <div className="max-w-3xl">
       <PageHeader
-        title="Notifications"
+        title={title}
         actions={
           <>
             <Select

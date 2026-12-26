@@ -213,6 +213,10 @@ createRoot(document.getElementById('root')).render(
             <Route path="home" element={<HomePage />} />
             <Route path="team" element={<TeamPage />} />
             <Route path="team/members" element={<MembersPage />} />
+            <Route
+              path="team/notifications"
+              element={<NotificationsPage scope="team" title="Department Notifications" />}
+            />
             <Route path="hr" element={need('leave.overview', <HrOverviewPage />)} />
             <Route path="delegation" element={<DelegationsPage />} />
             <Route path="notifications" element={<NotificationsPage />} />

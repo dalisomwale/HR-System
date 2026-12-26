@@ -200,6 +200,64 @@ describe('notification list', () => {
   });
 });
 
+describe('team notifications apart from their own (D147)', () => {
+  it('lists a manager’s team notifications under team and their own leave under own', async () => {
+    await submitAnnual();
+    await notify(db, { recipients: [mgr.id], event: 'BALANCE_ADJUSTED', title: 'Your balance changed' });
+    const team = (await as(mgr).get('/api/notifications?scope=team')).body;
+    expect(team.items.map((n) => n.event)).toEqual(['LEAVE_AWAITING_MANAGER']);
+    expect(team.unread).toBe(1);
+    const own = (await as(mgr).get('/api/notifications?scope=own')).body;
+    expect(own.items.map((n) => n.event)).toEqual(['BALANCE_ADJUSTED']);
+    expect((await as(mgr).get('/api/notifications/unread-count')).body).toEqual({
+      unread: 2,
+      own: 1,
+      team: 1,
+    });
+
+    // Mark all as read on one page leaves the other alone.
+    expect((await as(mgr).post('/api/notifications/read-all?scope=team')).body.marked).toBe(1);
+    expect((await as(mgr).get('/api/notifications/unread-count')).body).toEqual({
+      unread: 1,
+      own: 1,
+      team: 0,
+    });
+  });
+
+  it('keeps everything under own for someone without the Department Manager section', async () => {
+    await notify(db, { recipients: [emp.id], event: 'TEAM_LEAVE_STARTS', title: 'Old team notice' });
+    expect((await as(emp).get('/api/notifications?scope=own')).body.total).toBe(1);
+    expect((await as(emp).get('/api/notifications/unread-count')).body).toEqual({
+      unread: 1,
+      own: 1,
+      team: 0,
+    });
+  });
+
+  it('tells the department’s managers as well as the line manager', async () => {
+    const [deptId] = await db('departments').insert({ code: 'OPS', name: 'Operations' });
+    await db('employees').where({ id: emp.id }).update({ department_id: deptId });
+    const role = await db('access_roles').insert({ module: 'leave', name: 'In-Line Manager' });
+    await db('access_role_permissions').insert({ role_id: role[0], permission: 'leave.approve_department' });
+    const lineE = await fixtureEmployee(db, { first_name: 'Lena', department_id: deptId });
+    await db('access_users').insert({ module: 'leave', employee_id: lineE.id, role_id: role[0] });
+    const dmE = await fixtureEmployee(db, {
+      first_name: 'Dee',
+      department_id: deptId,
+      roles: ['DEPARTMENT_MANAGER'],
+    });
+    const elsewhere = await fixtureEmployee(db, { first_name: 'Otto', roles: ['DEPARTMENT_MANAGER'] });
+
+    await submitAnnual();
+    for (const who of [mgr.id, lineE.id, dmE.id]) {
+      expect((await notes(who)).map((n) => n.event_type)).toEqual(['LEAVE_AWAITING_MANAGER']);
+    }
+    expect(await notes(elsewhere.id)).toHaveLength(0);
+    const lena = await login(lineE);
+    expect((await as(lena).get('/api/notifications/unread-count')).body).toMatchObject({ team: 1, own: 0 });
+  });
+});
+
 describe('email outbox', () => {
   const fake = (fail = false) => {
     const sent = [];
