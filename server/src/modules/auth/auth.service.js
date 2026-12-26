@@ -169,7 +169,12 @@ export async function loadUser(db, employeeId) {
     roles,
     perms,
     accessRoles,
+    // A manager in Leave management: direct reports, the Department Manager position, or a Leave
+    // role that approves for the whole department (D146).
     isManager: Number(reports.n) > 0 || (await managedMembers(db, employee.id)).length > 0,
+    // A manager everywhere else: direct reports or the Department Manager position only.
+    managesStaff:
+      Number(reports.n) > 0 || (await managedMembers(db, employee.id, { positionOnly: true })).length > 0,
     isDelegate: Number(covering.n) > 0,
   };
 }

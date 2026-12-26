@@ -72,7 +72,7 @@ const MAX_FILES = 10;
 const name = (f, l) => [f, l].filter(Boolean).join(' ') || null;
 const ref = (prefix, id, at = todayInLusaka()) =>
   `${prefix}-${at.slice(0, 4)}-${String(id).padStart(6, '0')}`;
-const isManager = (u) => Boolean(u.isManager || u.roles?.includes('DEPARTMENT_MANAGER'));
+const isManager = (u) => Boolean(u.managesStaff || u.roles?.includes('DEPARTMENT_MANAGER'));
 const EMAIL = { app: 'recruitment' };
 const parseDateTime = z
   .string()

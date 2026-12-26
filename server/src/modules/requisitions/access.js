@@ -32,7 +32,7 @@ export async function requisitionContext(db, user) {
     .select('rd.function_code', 'rd.department_id', 'd.company_id');
   const has = (r) => user.roles.includes(r);
   const isAdmin = has('HR_ADMIN');
-  const isManager = Boolean(user.isManager || has('DEPARTMENT_MANAGER'));
+  const isManager = Boolean(user.managesStaff || has('DEPARTMENT_MANAGER'));
 
   // For each function: the companies whose departments have it, and the companies this person
   // serves through their own department.
@@ -123,7 +123,7 @@ function roleContext({ user, me, perms, role }) {
     companyId,
     departmentId: me?.department_id ?? null,
     isAdmin: false,
-    isManager: Boolean(user.isManager),
+    isManager: Boolean(user.managesStaff),
     isDirector: can('requisitions.approve'),
     isCfo: can('requisitions.cfo'),
     fn: {

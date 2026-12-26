@@ -311,6 +311,86 @@ describe('Department Manager', () => {
   });
 });
 
+describe('Leave role that approves for the whole department (D146)', () => {
+  async function leaveRole(name, perms, isSystem = false) {
+    const [id] = await db('access_roles').insert({ module: 'leave', name, is_system: isSystem });
+    if (perms.length)
+      await db('access_role_permissions').insert(perms.map((permission) => ({ role_id: id, permission })));
+    return id;
+  }
+  async function departmentWith(roleId) {
+    const [deptId] = await db('departments').insert({ code: 'OPS', name: 'Operations' });
+    const lmE = await fixtureEmployee(db, { first_name: 'Lena', department_id: deptId });
+    await db('access_users').insert({ module: 'leave', employee_id: lmE.id, role_id: roleId });
+    await db('employees').where({ id: empId }).update({ department_id: deptId });
+    const noraE = await fixtureEmployee(db, { first_name: 'Nora', department_id: deptId });
+    await opening(noraE.id, ids.ANNUAL, Y, 10);
+    const lm = { ...(await signIn(app, entra, { oid: lmE.oid })), id: lmE.id };
+    const nora = { ...(await signIn(app, entra, { oid: noraE.oid })), id: noraE.id };
+    return { lm, nora };
+  }
+
+  it('gets requests with no line manager, decides for the department, and is a manager in Leave only', async () => {
+    const { lm, nora } = await departmentWith(
+      await leaveRole('In-Line Manager', ['leave.approve_department']),
+    );
+    const res = await as(nora).post('/api/leave/requests', annual());
+    expect(res.status, JSON.stringify(res.body)).toBe(201);
+    expect((await db('leave_requests').where({ id: res.body.id }).first()).assigned_manager_id).toBe(lm.id);
+
+    // Ezra's request goes to his line manager, and the role holder can decide it too.
+    const { id } = await submitted();
+    expect((await db('leave_requests').where({ id }).first()).assigned_manager_id).toBe(mgr.id);
+    expect((await lm.agent.get('/api/approvals/manager')).body.requests.map((r) => r.id)).toContain(id);
+    const ok = await as(lm).post(`/api/approvals/requests/${id}/manager`, { action: 'APPROVE' });
+    expect(ok.status, JSON.stringify(ok.body)).toBe(200);
+    expect(ok.body.status).toBe('PENDING_HR_APPROVAL');
+
+    const me = (await lm.agent.get('/api/auth/me')).body.user;
+    expect(me).toMatchObject({ isManager: true, managesStaff: false });
+  });
+
+  it('comes after a Department Manager when a request has no line manager', async () => {
+    const { lm, nora } = await departmentWith(
+      await leaveRole('In-Line Manager', ['leave.approve_department']),
+    );
+    const dmE = await fixtureEmployee(db, {
+      first_name: 'Dee',
+      roles: ['DEPARTMENT_MANAGER'],
+      department_id: (await db('employees').where({ id: lm.id }).first()).department_id,
+    });
+    const res = await as(nora).post('/api/leave/requests', annual());
+    expect((await db('leave_requests').where({ id: res.body.id }).first()).assigned_manager_id).toBe(dmE.id);
+  });
+
+  it('is not given by the System Admin role or a role without it', async () => {
+    const admin = await db('access_roles').where({ module: 'leave', is_system: true }).first('id');
+    const { lm, nora } = await departmentWith(admin.id);
+    const res = await as(nora).post('/api/leave/requests', annual());
+    expect((await db('leave_requests').where({ id: res.body.id }).first()).assigned_manager_id).toBeNull();
+    const { id } = await submitted();
+    const denied = await as(lm).post(`/api/approvals/requests/${id}/manager`, { action: 'APPROVE' });
+    expect(denied.status).toBeGreaterThanOrEqual(400);
+  });
+
+  it('is a level on the Roles page: Whole department when ticked, not for System Admin', async () => {
+    const adminE = await fixtureEmployee(db, { first_name: 'Ida', roles: ['HR_ADMIN'] });
+    const admin = await signIn(app, entra, { oid: adminE.oid });
+    const saved = await as(admin).post('/api/access/leave/roles', {
+      name: 'Line Manager',
+      description: 'Approves for the department',
+      levels: { manager: 1 },
+    });
+    expect(saved.status, JSON.stringify(saved.body)).toBeLessThan(300);
+    const list = (await admin.agent.get('/api/access/leave/roles')).body;
+    expect(list.areas[0]).toMatchObject({ key: 'manager', label: 'Manager Approvals' });
+    const role = list.items.find((r) => r.name === 'Line Manager');
+    expect(role.levels.manager).toBe(1);
+    expect(role.summary).toContainEqual({ area: 'Manager Approvals', level: 'Whole department' });
+    expect(list.items.find((r) => r.isSystem).levels.manager).toBe(0);
+  });
+});
+
 describe('Accounts Director', () => {
   it('sees the whole group like the other directors, and cannot approve', async () => {
     const adE = await fixtureEmployee(db, { first_name: 'Ada', roles: ['ACCOUNTS_DIRECTOR'] });

@@ -9,6 +9,12 @@
  * record: they decide who approves and signs off in the workflows, not which screens open.
  */
 
+/**
+ * Approving leave for a whole department (D146). It decides who leave requests can go to, so
+ * only a role that has it ticked gives it: the System Admin role and position do not.
+ */
+export const DEPARTMENT_APPROVAL = 'leave.approve_department';
+
 const ADMIN_AREAS = (prefix) => [
   {
     key: 'users',
@@ -40,6 +46,24 @@ const ADMIN_AREAS = (prefix) => [
 ];
 
 const LEAVE_AREAS = [
+  {
+    // D146. Like the Department Manager position, but given through a Leave role.
+    key: 'manager',
+    label: 'Manager Approvals',
+    hint: 'Whose leave they approve at the manager stage',
+    levels: [
+      [
+        'Direct reports only',
+        'Approves at the manager stage for their direct reports and as a delegate.',
+        [],
+      ],
+      [
+        'Whole department',
+        'Approves at the manager stage for everyone in their own department, and sees them on the team pages and in leave reports.',
+        [DEPARTMENT_APPROVAL],
+      ],
+    ],
+  },
   {
     key: 'approvals',
     label: 'HR Approvals',
@@ -514,9 +538,12 @@ export const MODULES = {
 export const MODULE_KEYS = Object.keys(MODULES);
 
 const allOf = (areas) => [...new Set(areas.flatMap((a) => a.levels.flatMap(([, , p]) => p)))];
-/** Every right in a module. Department limit is a restriction, not a right, so it is left out. */
+/**
+ * Every right in a module. Department limit is a restriction, not a right, and whole-department
+ * leave approval is a place in the workflow (D146), so both are left out.
+ */
 export const allPermissions = (module) =>
-  allOf(MODULES[module].areas).filter((p) => p !== 'scope.department');
+  allOf(MODULES[module].areas).filter((p) => p !== 'scope.department' && p !== DEPARTMENT_APPROVAL);
 
 /** Rights for a set of levels, e.g. { stock: 2, reports: 1, requisitions: [0, 2] }. */
 export function permsForLevels(module, levels = {}) {
