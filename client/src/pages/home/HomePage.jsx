@@ -1,25 +1,18 @@
-import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { CalendarPlus, ClipboardCheck, LayoutGrid, Scale, ShieldCheck } from 'lucide-react';
+import { CalendarPlus } from 'lucide-react';
 import { api } from '../../lib/api.js';
 import { can, hasRole, seesWholeGroup, useMe } from '../../lib/auth.jsx';
 import { formatDate } from '../../lib/format.js';
 import { days } from '../../lib/leave.js';
-import {
-  ActionTile,
-  ActionTiles,
-  Kpi,
-  KpiRow,
-  LoadError,
-  Loading,
-  Notice,
-  PageHeader,
-  Section,
-  TodayDate,
-} from '../../components/ui.jsx';
+import { ButtonLink, LoadError, Loading, PageHeader } from '../../components/ui.jsx';
+import { Attention, Block, BlockLink, Figure, Figures } from '../../components/flat.jsx';
 import { RequestList } from './dashboard-ui.jsx';
-import { BalanceDonut, MonthlyLeaveChart, TypeDonut } from './dashboard-charts.jsx';
+import { MonthlyLeaveChart } from './dashboard-charts.jsx';
 
+/*
+ * Leave Management › Home, in the flat style (D148): what you have, what needs you, and what is
+ * coming. Approvers see their queues as figures.
+ */
 export default function HomePage() {
   const { data: me } = useMe();
   const q = useQuery({
@@ -28,8 +21,15 @@ export default function HomePage() {
   });
 
   return (
-    <div className="stack">
-      <PageHeader title="Home" actions={<TodayDate />} />
+    <div className="flat-page">
+      <PageHeader
+        title={me?.firstName ? `Hello, ${me.firstName}` : 'Home'}
+        actions={
+          <ButtonLink to="/leave/apply" variant="primary">
+            <CalendarPlus aria-hidden /> Apply For Leave
+          </ButtonLink>
+        }
+      />
       {q.isPending ? (
         <Loading />
       ) : q.isError ? (
@@ -41,153 +41,83 @@ export default function HomePage() {
   );
 }
 
-/** Shortcuts, as the inventory dashboard's solid tiles. Approvers get their queues too. */
-function Shortcuts({ me, i }) {
-  const waiting = (n) => (n > 0 ? `${n} waiting` : undefined);
-  return (
-    <ActionTiles>
-      <ActionTile
-        to="/leave/apply"
-        icon={CalendarPlus}
-        title="Apply For Leave"
-        desc="Book time off"
-        tone="receive"
-      />
-      <ActionTile
-        to="/leave/balances"
-        icon={Scale}
-        title="My Leave Balances"
-        desc="Days you have left"
-        tone="reports"
-      />
-      {(me.isManager || me.isDelegate || hasRole(me, 'HR_ADMIN')) && (
-        <ActionTile
-          to="/approvals"
-          icon={ClipboardCheck}
-          title="Approvals"
-          desc="Your team's requests"
-          badge={waiting(i.teamApprovals)}
-          tone="issue"
-        />
-      )}
-      {can(me, 'leave.approve_final') && (
-        <ActionTile
-          to="/hr/approvals"
-          icon={ShieldCheck}
-          title="HR Approvals"
-          desc="Final decisions"
-          badge={waiting(i.hrApprovals)}
-          tone="request"
-        />
-      )}
-      {seesWholeGroup(me) && !can(me, 'leave.approve_final') && (
-        <ActionTile
-          to="/hr"
-          icon={LayoutGrid}
-          title="Group Overview"
-          desc="Leave across the group"
-          tone="request"
-        />
-      )}
-    </ActionTiles>
-  );
-}
-
 function Body({ d, me }) {
-  const main = d.balances.find((b) => b.kind === 'BALANCE');
+  const i = d.insights;
+  const approver = me.isManager || me.isDelegate || hasRole(me, 'HR_ADMIN');
   return (
     <>
-      <Insights i={d.insights} year={d.year} />
-      <Shortcuts me={me} i={d.insights} />
-
-      {d.actions.length > 0 && (
-        <Notice tone="pending" title="Needs Your Attention">
-          <ul className="space-y-0.5">
-            {d.actions.map((a) => (
-              <li key={`${a.kind}-${a.requestId}`}>
-                <Link to={`/leave/requests/${a.requestId}`} className="underline">
-                  {a.text}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </Notice>
-      )}
-
-      <div className="grid-2">
-        {main && (
-          <Section
-            title={`${main.leaveType.name}, ${d.year}`}
-            actions={
-              <Link to="/leave/balances" className="card-link">
-                All balances
-              </Link>
-            }
-          >
-            <BalanceDonut b={main} />
-          </Section>
-        )}
-        <Section title={`Days Taken By Leave Type, ${d.year}`}>
-          <TypeDonut
-            label={`Days Taken By Leave Type, ${d.year}`}
-            empty={`No leave taken yet in ${d.year}.`}
-            items={d.balances.map((b) => ({
-              key: b.leaveType.id,
-              name: b.leaveType.name,
-              value: b.taken ?? 0,
-            }))}
+      <Figures>
+        <Figure
+          label={i.main ? `${i.main.leaveType} Left` : 'Days Left'}
+          value={i.main ? i.main.available : '—'}
+          unit={i.main ? 'days' : undefined}
+          tone="brand"
+          to="/leave/balances"
+        />
+        <Figure label={`Taken In ${d.year}`} value={i.takenThisYear} unit="days" to="/leave/balances" />
+        <Figure
+          label="Pending"
+          value={i.awaitingDecision}
+          tone={i.awaitingDecision > 0 ? 'warn' : undefined}
+          to="/leave/balances"
+        />
+        {i.onLeaveNow ? (
+          <Figure
+            label="On Leave Until"
+            value={formatDate(i.onLeaveNow.endDate)}
+            to={`/leave/requests/${i.onLeaveNow.id}`}
           />
-        </Section>
+        ) : (
+          <Figure
+            label="Next Leave"
+            value={i.nextLeave ? formatDate(i.nextLeave.startDate) : 'None'}
+            note={i.nextLeave ? days(i.nextLeave.chargeableDays) : undefined}
+            to={i.nextLeave ? `/leave/requests/${i.nextLeave.id}` : '/leave/apply'}
+          />
+        )}
+        {approver && (
+          <Figure
+            label="To Approve"
+            value={i.teamApprovals ?? 0}
+            tone={i.teamApprovals > 0 ? 'warn' : undefined}
+            to="/approvals"
+          />
+        )}
+        {can(me, 'leave.approve_final') && (
+          <Figure
+            label="HR Approvals"
+            value={i.hrApprovals ?? 0}
+            tone={i.hrApprovals > 0 ? 'warn' : undefined}
+            to="/hr/approvals"
+          />
+        )}
+        {seesWholeGroup(me) && !can(me, 'leave.approve_final') && (
+          <Figure label="Group Overview" value="View" to="/hr" />
+        )}
+      </Figures>
+
+      <Attention
+        items={d.actions.map((a) => ({
+          key: `${a.kind}-${a.requestId}`,
+          to: `/leave/requests/${a.requestId}`,
+          text: a.text,
+        }))}
+      />
+
+      <div className="flat-columns">
+        <Block title="Waiting For A Decision">
+          <RequestList items={d.pending} empty="Nothing waiting." />
+        </Block>
+        <Block title="Upcoming Leave" action={<BlockLink to="/leave/balances">All Leave</BlockLink>}>
+          <RequestList items={d.upcoming} empty="No leave booked." />
+        </Block>
       </div>
 
-      <Section title={`Your Leave By Month, ${d.year}`}>
-        <MonthlyLeaveChart months={d.charts.monthly} year={d.year} />
-      </Section>
-
-      <div className="grid-2">
-        <Section title="Waiting For A Decision">
-          <RequestList items={d.pending} empty="No requests are waiting for a decision." />
-        </Section>
-        <Section title="Upcoming Approved Leave">
-          <RequestList items={d.upcoming} empty="No approved leave coming up." />
-        </Section>
-      </div>
+      <Block title={`Your Leave In ${d.year}`}>
+        <div className="pt-4">
+          <MonthlyLeaveChart months={d.charts.monthly} year={d.year} />
+        </div>
+      </Block>
     </>
-  );
-}
-
-function Insights({ i, year }) {
-  return (
-    <KpiRow>
-      <Kpi
-        label={i.main ? `${i.main.leaveType} available` : 'Days Available'}
-        value={i.main ? i.main.available : '—'}
-        unit={i.main ? 'days' : undefined}
-        to="/leave/balances"
-      />
-      <Kpi label={`Taken In ${year}`} value={i.takenThisYear} unit="days" to="/leave/balances" />
-      <Kpi
-        label="Your Pending Requests"
-        value={i.awaitingDecision}
-        tone={i.awaitingDecision > 0 ? 'warn' : undefined}
-        to="/leave/balances"
-      />
-      {i.onLeaveNow ? (
-        <Kpi
-          label="On Leave"
-          value={`Until ${formatDate(i.onLeaveNow.endDate)}`}
-          small
-          to={`/leave/requests/${i.onLeaveNow.id}`}
-        />
-      ) : (
-        <Kpi
-          label="Next Leave"
-          value={i.nextLeave ? formatDate(i.nextLeave.startDate) : 'None booked'}
-          note={i.nextLeave ? days(i.nextLeave.chargeableDays) : undefined}
-          small
-          to={i.nextLeave ? `/leave/requests/${i.nextLeave.id}` : '/leave/apply'}
-        />
-      )}
-    </KpiRow>
   );
 }

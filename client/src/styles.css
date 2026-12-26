@@ -1411,3 +1411,150 @@
     color: var(--color-muted);
   }
 }
+
+/*
+ * The flat, open style (D148): no cards, boxes or shadows. Tried on the Leave Home page first
+ * (components/flat.jsx); once approved it replaces the cards everywhere.
+ */
+@layer components {
+  .flat-page {
+    display: flex;
+    flex-direction: column;
+    gap: 40px;
+  }
+  .flat-page .page-header {
+    margin-bottom: 0;
+  }
+  .flat-page .page-title {
+    font-size: 1.6rem;
+    color: var(--color-ink);
+  }
+
+  /* Figures: plain numbers in a row */
+  .flat-figures {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 28px 40px;
+    margin: 0;
+  }
+  .flat-figure {
+    display: block;
+    min-width: 0;
+    color: var(--color-ink);
+  }
+  .flat-figure-label {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--color-muted);
+  }
+  .flat-figure-arrow {
+    width: 14px;
+    height: 14px;
+    opacity: 0;
+    transition: opacity 0.15s;
+  }
+  .flat-figure.is-link:hover .flat-figure-label {
+    color: var(--color-brand);
+  }
+  .flat-figure.is-link:hover .flat-figure-arrow,
+  .flat-figure.is-link:focus-visible .flat-figure-arrow {
+    opacity: 1;
+  }
+  .flat-figure-value {
+    margin: 4px 0 0;
+    font-family: var(--font-head);
+    font-size: 2rem;
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    color: var(--color-ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .flat-figure-value.is-warn {
+    color: #c76a07;
+  }
+  .flat-figure-value.is-bad {
+    color: var(--color-danger);
+  }
+  .flat-figure-value.is-brand {
+    color: var(--color-brand);
+  }
+  .flat-figure-unit {
+    font-family: var(--font-sans);
+    font-size: 0.95rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    color: var(--color-muted);
+  }
+  .flat-figure-note {
+    margin: 0;
+    font-size: 0.82rem;
+    color: var(--color-muted);
+  }
+
+  /* Blocks: a small heading over a thin line */
+  .flat-block-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 10px;
+    margin-bottom: 4px;
+    border-bottom: 1px solid var(--color-rule);
+  }
+  .flat-block-head h2 {
+    margin: 0;
+    font-family: var(--font-sans);
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--color-ink);
+  }
+  .flat-block-link {
+    font-size: 0.84rem;
+    font-weight: 500;
+    color: var(--color-brand);
+  }
+  .flat-block-link:hover {
+    text-decoration: underline;
+  }
+  .flat-block .line-list > li:first-child {
+    padding-top: 9px;
+  }
+  .flat-block > .muted-text {
+    padding-top: 10px;
+  }
+  .flat-columns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 40px 48px;
+    align-items: start;
+  }
+  .flat-columns > * {
+    min-width: 0;
+  }
+  @media (max-width: 1000px) {
+    .flat-columns {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  /* Needs your attention: one line each, a thin orange bar */
+  .flat-attention {
+    margin: 0;
+    padding: 2px 0 2px 14px;
+    border-left: 2px solid var(--color-accent-orange);
+    display: grid;
+    gap: 4px;
+    font-size: 0.92rem;
+  }
+  .flat-attention a {
+    color: var(--color-ink);
+  }
+  .flat-attention a:hover {
+    color: var(--color-brand);
+    text-decoration: underline;
+  }
+}
