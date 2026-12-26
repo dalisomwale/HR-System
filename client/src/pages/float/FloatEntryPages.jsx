@@ -384,12 +384,7 @@ export function FloatRecordPage() {
               ))}
             </div>
           </div>
-          <Field
-            id="fl-ref"
-            label="Reference"
-            optional
-            hint="The transaction ID from the phone, if you have it."
-          >
+          <Field id="fl-ref" label="Reference" optional>
             <Input id="fl-ref" value={reference} onChange={(e) => setReference(e.target.value)} />
           </Field>
           <div className="flex flex-wrap gap-2">
@@ -838,7 +833,7 @@ function CountForm({ data, kind, onDone, onCancel }) {
           ))}
         </div>
         {kind === 'CLOSE' && (
-          <Field id="ct-comm" label="Today's Commission (K)" optional hint="As shown on the phones.">
+          <Field id="ct-comm" label="Today's Commission (K)" optional>
             <Input
               id="ct-comm"
               type="number"

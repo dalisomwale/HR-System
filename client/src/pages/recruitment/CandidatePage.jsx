@@ -253,7 +253,7 @@ function OfferForm({ candidate: c, onDone }) {
             <option value="DECLINED">Declined</option>
           </Select>
         </Field>
-        <Field id="o-notes" label="Notes" optional hint="For example the salary or terms agreed.">
+        <Field id="o-notes" label="Notes" optional>
           <Textarea id="o-notes" rows={2} value={v.notes} onChange={set('notes')} />
         </Field>
         {error && <Notice tone="danger">{error}</Notice>}
@@ -331,7 +331,7 @@ function HireForm({ candidate: c, onDone }) {
             <Field id="x-number" label="Employee Number">
               <Input id="x-number" required value={val.employeeNumber} onChange={set('employeeNumber')} />
             </Field>
-            <Field id="x-email" label="Work Email" optional hint="They sign in with it.">
+            <Field id="x-email" label="Work Email" optional>
               <Input id="x-email" type="email" value={val.email} onChange={set('email')} />
             </Field>
           </div>
@@ -650,11 +650,11 @@ function ScheduleForm({ candidate: c, onDone, onCancel }) {
             onChange={(e) => setV({ ...v, time: e.target.value })}
           />
         </Field>
-        <Field id="i-where" label="Where" optional hint="A room, an address or a Teams link.">
+        <Field id="i-where" label="Where" optional>
           <Input id="i-where" value={v.location} onChange={(e) => setV({ ...v, location: e.target.value })} />
         </Field>
       </div>
-      <Field id="i-panel" label="Panel" hint="Each person is told, sees the CV and gives feedback.">
+      <Field id="i-panel" label="Panel">
         <Select
           id="i-panel"
           value={pick}

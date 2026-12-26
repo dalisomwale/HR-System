@@ -57,10 +57,7 @@ export default function RequisitionsListPage({ embedded = false }) {
       {embedded ? (
         <h2 className="mb-1 font-head text-base font-semibold text-ink">Requisitions</h2>
       ) : (
-        <PageHeader
-          title="Requisitions"
-          description="Everything you raise, quote for, approve, pay or receive."
-        />
+        <PageHeader title="Requisitions" />
       )}
       {list.isPending && <Loading />}
       {list.isError && <LoadError error={list.error} onRetry={list.refetch} />}

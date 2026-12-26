@@ -151,7 +151,7 @@ export default function RequisitionPage() {
           </Section>
 
           {(r.docs.length > 0 || c.addDoc) && (
-            <Section title="Supporting Documents" description="Added by the department">
+            <Section title="Supporting Documents">
               {r.docs.length > 0 ? <FileList files={r.docs} /> : <p className="muted-text">None yet.</p>}
               {c.addDoc && r.docs.length < 5 && <UploadDoc r={r} onDone={done} />}
             </Section>
@@ -514,7 +514,6 @@ function YourAction({ r, onDone }) {
   if (c.receive) {
     parts.push(
       <div key="recv">
-        <p className="mb-3 text-sm text-muted">When the items arrive, receive them into stock.</p>
         <ButtonLink to={`/inventory/receive?requisition=${r.id}`} variant="primary">
           Receive Into Stock
         </ButtonLink>

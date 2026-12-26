@@ -367,7 +367,7 @@ function PreviewPanel({ canPreview, preview }) {
   return (
     <Section title="Calculation" className="content-start self-start">
       {!canPreview ? (
-        <p className="muted-text">Choose a leave type and dates to see how many days will be charged.</p>
+        <p className="muted-text">Choose a leave type and dates.</p>
       ) : preview.isError ? (
         <p className="text-sm text-danger">{preview.error.message}</p>
       ) : !p ? (
@@ -485,7 +485,7 @@ function AttachmentPicker({ files, onChange, type }) {
       <p className="text-sm font-medium">Supporting documents</p>
       <p className="mt-1 text-xs text-muted">
         Required: {type.documentDescription ?? 'a supporting document'}. PDF, JPEG or PNG, up to {MAX_MB} MB
-        each. If you do not have it yet, you can upload it later from the request page.
+        each. You can also add it later.
       </p>
       {files.length > 0 && (
         <ul className="mt-3 divide-y divide-rule rounded-md border border-rule">
@@ -590,13 +590,9 @@ function HandoverSheetPicker({ file, onChange, attached, error }) {
           </span>
         </button>
       )}
-      {message ? (
+      {message && (
         <p role="alert" className="mt-1 text-xs text-danger">
           {message}
-        </p>
-      ) : (
-        <p className="mt-1 text-xs text-muted">
-          Fill in the Excel template with your tasks, deadlines and contacts.
         </p>
       )}
     </div>

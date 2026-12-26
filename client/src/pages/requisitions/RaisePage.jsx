@@ -107,12 +107,7 @@ export default function RaisePage({ embedded = false }) {
 
   return (
     <div className="max-w-3xl">
-      {!embedded && (
-        <PageHeader
-          title="Raise A Requisition"
-          description="Ask for something to be bought for your department."
-        />
-      )}
+      {!embedded && <PageHeader title="Raise A Requisition" />}
       <form
         noValidate
         onSubmit={(e) => {

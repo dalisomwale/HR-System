@@ -45,7 +45,6 @@ export default function DepartmentOverviewPage() {
       <PeopleTrail />
       <PageHeader
         title="Department Overview"
-        description="Every department compared on the same figures"
         actions={
           <div className="flex flex-wrap gap-2">
             {companies.length > 1 && (

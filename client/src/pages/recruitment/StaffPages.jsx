@@ -47,10 +47,7 @@ export function JobsPage() {
   };
   return (
     <div className="max-w-4xl">
-      <PageHeader
-        title="Open Positions"
-        description="Positions in the group open to staff. Applying tells HR; your manager is not told by the system."
-      />
+      <PageHeader title="Open Positions" description="Your manager is not told when you apply." />
       {msg && (
         <div className="mb-4">
           <Notice tone={msg.tone}>
@@ -167,7 +164,7 @@ export function ApplicationsPage() {
     ({ Successful: 'ok', 'Not successful': 'danger', Withdrawn: 'neutral', Offer: 'pending' })[s] ?? 'brand';
   return (
     <div>
-      <PageHeader title="My Applications" description="Positions you have applied for inside the group." />
+      <PageHeader title="My Applications" />
       {error && (
         <div className="mb-4">
           <Notice tone="danger">{error}</Notice>
@@ -277,7 +274,7 @@ export function InterviewsPage() {
   });
   return (
     <div>
-      <PageHeader title="My Interviews" description="Interviews you are on the panel for." />
+      <PageHeader title="My Interviews" />
       {q.isPending && <Loading />}
       {q.isError && <LoadError error={q.error} onRetry={q.refetch} />}
       {q.data &&

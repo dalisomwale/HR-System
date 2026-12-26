@@ -12,10 +12,7 @@ export default function SuppliersPage() {
   });
   return (
     <div>
-      <PageHeader
-        title="Suppliers"
-        description="Every supplier named when stock was received, with how much they delivered."
-      />
+      <PageHeader title="Suppliers" />
       {q.isPending && <Loading />}
       {q.isError && <LoadError error={q.error} onRetry={q.refetch} />}
       {q.data &&

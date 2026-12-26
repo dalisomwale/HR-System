@@ -105,7 +105,7 @@ export default function ProfilePage() {
           )}
           {tab === 'job' && (
             <div id="panel-job" role="tabpanel">
-              <Section title="Job Details" description="Kept by HR. Ask HR if something is wrong.">
+              <Section title="Job Details">
                 <Details
                   items={[
                     ['Employee Number', p.employeeNumber],
@@ -163,10 +163,7 @@ export default function ProfilePage() {
           {tab === 'attendance' && (
             <div id="panel-attendance" role="tabpanel">
               <Section title="Attendance">
-                <p className="muted-text">
-                  Coming soon. Your clock-in times, absences and lateness will appear here once attendance is
-                  set up.
-                </p>
+                <p className="muted-text">Coming soon.</p>
               </Section>
             </div>
           )}
@@ -309,10 +306,7 @@ function ChangePin() {
   };
   return (
     <div className="mt-4">
-      <Section
-        title="Phone Sign-in PIN"
-        description="You sign in with your phone number and this 6-digit PIN."
-      >
+      <Section title="Phone Sign-in PIN">
         <form onSubmit={save} className="stack max-w-md">
           {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
           {[

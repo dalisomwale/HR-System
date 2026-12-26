@@ -48,7 +48,7 @@ export default function ReceivePage() {
   };
   return (
     <div>
-      <PageHeader title="Receive Stock" description="Record a delivery at a branch." />
+      <PageHeader title="Receive Stock" />
       {requisitionId && !form.data.requisition && !done && (
         <div className="mb-4">
           <Notice tone="pending">
@@ -181,7 +181,7 @@ function NewItemForm({ opts, branches, r, onDone }) {
   );
   const cat = opts.categories.find((c) => String(c.id) === v.categoryId)?.name;
   return (
-    <Section title="Receive New Item" description="For something that isn't in stock yet.">
+    <Section title="Receive New Item">
       <form
         noValidate
         onSubmit={(e) => {
@@ -246,7 +246,7 @@ function NewItemForm({ opts, branches, r, onDone }) {
             placeholder="0.00"
           />
         </Field>
-        <Field id="n-reorder" label="Reorder Level" hint="Alert threshold for low stock.">
+        <Field id="n-reorder" label="Reorder Level">
           <Input
             id="n-reorder"
             type="number"
@@ -338,7 +338,7 @@ function ExistingForm({ form, branches, r, onDone }) {
     onDone,
   );
   return (
-    <Section title="Receive Existing Item" description="For something already in stock.">
+    <Section title="Receive Existing Item">
       <form
         noValidate
         onSubmit={(e) => {
@@ -404,7 +404,7 @@ function ExistingForm({ form, branches, r, onDone }) {
             placeholder="0.00"
           />
         </Field>
-        <Field id="e-reorder" label="Reorder Level" hint="You'll be warned when stock falls to this level.">
+        <Field id="e-reorder" label="Reorder Level">
           <Input
             id="e-reorder"
             type="number"

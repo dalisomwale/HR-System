@@ -104,7 +104,6 @@ export function FloatDailyPage() {
     <div>
       <PageHeader
         title="AMS Daily Reports"
-        description="Each branch's day, from opening to closing. Sent automatically when a store closes."
         actions={
           <Button
             variant="secondary"
@@ -193,10 +192,7 @@ export function FloatDailyPage() {
               className="border-brand ring-1 ring-brand"
             >
               <div className="space-y-3">
-                <p className="text-sm">
-                  Check each branch's closing cash and float below. Signing off tells the managers and
-                  directors and locks the day.
-                </p>
+                <p className="text-sm">Signing off locks the day.</p>
                 <Field id="dy-c" label="Note" optional>
                   <Textarea id="dy-c" rows={2} value={comment} onChange={(e) => setComment(e.target.value)} />
                 </Field>
@@ -348,7 +344,6 @@ export function FloatBranchesPage() {
     <div>
       <PageHeader
         title="AMS Branches"
-        description="Each AMS branch has a Cash, an Airtel Money and an MTN MoMo account. Staff record at the branch on their employee record."
         actions={
           d.canEdit &&
           d.configured &&
@@ -732,7 +727,7 @@ export function FloatSettingsPage() {
       />
       <div className="stack">
         {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
-        <Section title="Company" description="AMS cash and float applies to this company only">
+        <Section title="Company">
           <Field id="st-co" label="Company">
             <Select id="st-co" value={v.companyId} onChange={set('companyId')}>
               <option value="">Choose The Company</option>
@@ -744,10 +739,7 @@ export function FloatSettingsPage() {
             </Select>
           </Field>
         </Section>
-        <Section
-          title="Defaults For New Branches, And The Daily Report"
-          description="Each branch has its own days and hours, set on the branch's page. These are what a new branch starts with."
-        >
+        <Section title="Defaults For New Branches, And The Daily Report">
           <div className="stack">
             <div>
               <p className="mb-2 text-sm font-semibold">Trading Days</p>
@@ -999,10 +991,7 @@ export function FloatPhoneAccessPage() {
   };
   return (
     <div>
-      <PageHeader
-        title="Phone Sign-in"
-        description="AMS branch staff sign in with their phone number and a 6-digit PIN. Set each one up here: a one-time code appears for you to share with them. They sign in with it once, then choose their PIN."
-      />
+      <PageHeader title="Phone Sign-in" />
       <div className="stack">
         {given && <CodeShare given={given} onDone={() => setGiven(null)} />}
         {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
@@ -1170,10 +1159,7 @@ function HoursForm({ branch, onDone }) {
     }
   };
   return (
-    <Section
-      title="Working Days And Hours"
-      description="Staff are reminded to sign out at the closing time on trading days. Transactions after the evening time are counted as evening transactions in the daily report."
-    >
+    <Section title="Working Days And Hours">
       <div className="stack">
         <div className="flex flex-wrap gap-3">
           {DAYS.map(([k, l]) => (
@@ -1262,7 +1248,7 @@ function BranchStaff({ branch, onDone }) {
   const code = (p) =>
     run(`code${p.id}`, () => api.post(`/api/float/phone-access/${p.id}/code`)).then((r) => r && setGiven(r));
   return (
-    <Section title="Staff" description="The people who work at this branch and record its transactions.">
+    <Section title="Staff">
       <div className="stack">
         {given && <CodeShare given={given} onDone={() => setGiven(null)} />}
         {error && <Notice tone="danger">{error}</Notice>}
@@ -1334,11 +1320,7 @@ function BranchStaff({ branch, onDone }) {
         )}
         <div className="flex flex-wrap items-end gap-3">
           <div className="min-w-64 flex-1">
-            <Field
-              id="bs-add"
-              label="Add Someone To This Branch"
-              hint="Altus Money Solutions staff. Their branch is set on their employee record."
-            >
+            <Field id="bs-add" label="Add Someone To This Branch">
               <Select id="bs-add" value={adding} onChange={(e) => setAdding(e.target.value)}>
                 <option value="">Choose A Member Of Staff</option>
                 {branch.candidates.map((c) => (

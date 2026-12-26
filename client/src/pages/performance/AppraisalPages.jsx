@@ -87,7 +87,7 @@ export function MyAppraisalsPage() {
   });
   return (
     <div>
-      <PageHeader title="My Appraisals" description="Your goals and appraisals, one for each review cycle." />
+      <PageHeader title="My Appraisals" />
       {q.isPending && <Loading />}
       {q.isError && <LoadError error={q.error} onRetry={q.refetch} />}
       {q.data &&

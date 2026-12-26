@@ -63,7 +63,6 @@ export default function FloatRequisitionsPage() {
     <div className="max-w-5xl">
       <PageHeader
         title="AMS Requisitions"
-        description="When a device dies or is faulty, or cash or float runs out. Approved by the Operations Officer, then the manager, then a director."
         actions={
           d.canRaise && !raising && <Button onClick={() => setRaising(true)}>Raise A Requisition</Button>
         }

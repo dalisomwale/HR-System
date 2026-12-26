@@ -198,9 +198,7 @@ export default function EmployeeRecordPage() {
       {!isNew && tab === 'attendance' && (
         <div id="panel-attendance" role="tabpanel">
           <Section title="Attendance">
-            <p className="muted-text">
-              Coming soon. Clock-in times, absences and lateness will appear here once attendance is set up.
-            </p>
+            <p className="muted-text">Coming soon.</p>
           </Section>
         </div>
       )}
@@ -315,7 +313,7 @@ function History({ employeeId }) {
   if (q.isError) return <LoadError error={q.error} onRetry={() => q.refetch()} />;
   if (!q.data.items.length) return <Notice tone="neutral" title="No changes recorded yet." />;
   return (
-    <Section title="Change History" description="Every change to this record, with who made it">
+    <Section title="Change History">
       <ol className="divide-y divide-rule text-sm">
         {q.data.items.map((h) => {
           const label = FIELD_LABELS[h.field] ?? h.field;
@@ -417,7 +415,6 @@ export function EmployeeDetails({ employee: e, saved, personal = true, title = '
       {personal && e.personal && (
         <>
           <h3 className="section-divider mt-5">Personal Details</h3>
-          <p className="mb-3 text-xs text-muted">Kept up to date by the employee on My Profile.</p>
           <dl className="grid gap-x-6 gap-y-2 text-sm sm:grid-cols-[10rem_1fr]">
             {PERSONAL_FIELDS.map(([k, label]) => (
               <div key={k} className="contents">
@@ -577,7 +574,7 @@ export function EmployeeForm({ employee, isNew, onDone, onCancel, defaults, onCr
           label="Phone Number"
           optional
           error={err('mobilePhone')}
-          hint="Mobile, e.g. 097 123 4567. AMS branch staff sign in with it."
+          hint="e.g. 097 123 4567"
         >
           <Input id="mobilePhone" type="tel" invalid={!!err('mobilePhone')} {...register('mobilePhone')} />
         </Field>
@@ -693,12 +690,7 @@ export function EmployeeForm({ employee, isNew, onDone, onCancel, defaults, onCr
             )}
           </Select>
         </Field>
-        <Field
-          id="sex"
-          label="Sex"
-          error={err('sex')}
-          hint="Used for maternity, paternity and Mother’s Day leave eligibility, and for staff statistics."
-        >
+        <Field id="sex" label="Sex" error={err('sex')}>
           <Select id="sex" invalid={!!err('sex')} {...register('sex')}>
             <option value="">Not Recorded</option>
             <option value="FEMALE">Female</option>
@@ -731,12 +723,7 @@ export function EmployeeForm({ employee, isNew, onDone, onCancel, defaults, onCr
             ))}
           </Select>
         </Field>
-        <Field
-          id="contractEndDate"
-          label="Contract End"
-          error={err('contractEndDate')}
-          hint="For fixed-term and temporary staff."
-        >
+        <Field id="contractEndDate" label="Contract End" error={err('contractEndDate')}>
           <Input
             id="contractEndDate"
             type="date"
@@ -855,8 +842,7 @@ function IdentityPanel({ employee }) {
           }}
         >
           <p className="muted-text">
-            Not linked yet. It links by itself the first time they sign in, if the work email on this record
-            matches their Microsoft account. Or enter their Object ID from the Microsoft Entra admin centre.
+            Not linked yet. It links at their first sign-in if the work email matches.
           </p>
           <Field id="objectId" label="Entra Object ID" error={link.isError ? link.error.message : null}>
             <Input
@@ -969,8 +955,7 @@ function StatusPanel({ employee }) {
       ) : active ? (
         <>
           <p className="mb-3 text-sm text-muted">
-            When someone leaves, mark them as left. They are signed out and can no longer sign in; their
-            record and history are kept.
+            They are signed out and can no longer sign in. Their record is kept.
           </p>
           <div className="grid gap-3">
             <Field id="endDate" label="Leaving Date">

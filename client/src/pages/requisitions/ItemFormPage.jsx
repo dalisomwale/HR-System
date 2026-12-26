@@ -129,11 +129,7 @@ export default function ItemFormPage() {
                 placeholder="0.00"
               />
             </Field>
-            <Field
-              id="i-reorder"
-              label="Reorder Level"
-              hint="You'll be warned when stock falls to this level."
-            >
+            <Field id="i-reorder" label="Reorder Level">
               <Input
                 id="i-reorder"
                 type="number"

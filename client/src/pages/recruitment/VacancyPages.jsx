@@ -278,12 +278,7 @@ export function VacancyFormPage() {
           <Field id="v-close" label="Closing Date" optional>
             <Input id="v-close" type="date" value={val.closingDate ?? ''} onChange={set('closingDate')} />
           </Field>
-          <Field
-            id="v-manager"
-            label="Hiring Manager"
-            hint="Sees the candidates and gives interview feedback."
-            optional
-          >
+          <Field id="v-manager" label="Hiring Manager" optional>
             <Select id="v-manager" value={val.hiringManagerId} onChange={set('hiringManagerId')}>
               <option value="">None</option>
               {o.employees.map((p) => (
@@ -559,7 +554,6 @@ export function CandidateForm({ vacancyId, candidate, onDone, onCancel }) {
         >
           <Textarea id="c-notes" rows={3} value={v.notes ?? ''} onChange={set('notes')} />
         </Field>
-        {!candidate && <p className="text-sm text-muted">Add their CV on the candidate’s page once saved.</p>}
         <div className="form-actions">
           <Button type="submit" busy={busy}>
             {candidate ? 'Save Changes' : 'Add Candidate'}

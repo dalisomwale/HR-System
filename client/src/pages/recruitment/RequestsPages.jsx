@@ -173,10 +173,7 @@ export function HiringRequestFormPage() {
   }
   return (
     <div className="max-w-3xl">
-      <PageHeader
-        title="Request A Hire"
-        description="Ask for a new or replacement position. HR checks it, then a director approves it, and HR opens the vacancy."
-      />
+      <PageHeader title="Request A Hire" />
       <form onSubmit={submit} className="card stack">
         {error && <Notice tone="danger">{error}</Notice>}
         <div className="form-row">
@@ -396,9 +393,6 @@ export function HiringRequestPage() {
             )}
             {r.can.openVacancy && (
               <Section title="Open The Vacancy" className="border-brand ring-1 ring-brand">
-                <p className="mb-3 text-sm">
-                  This request is approved. Open the vacancy to start recording candidates.
-                </p>
                 <ButtonLink to={`/recruitment/vacancies/new?request=${r.id}`} variant="primary">
                   Open Vacancy
                 </ButtonLink>
@@ -406,7 +400,6 @@ export function HiringRequestPage() {
             )}
             {r.can.cancel && (
               <Section title="Cancel Request">
-                <p className="mb-3 text-sm">Cancel it if the position is no longer needed.</p>
                 {error && !deciding && <Notice tone="danger">{error}</Notice>}
                 <Button variant="secondary" busy={busy === 'cancel'} onClick={() => act('cancel')}>
                   Cancel Request

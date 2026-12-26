@@ -132,10 +132,7 @@ export function CycleFormPage() {
   };
   return (
     <div className="max-w-3xl">
-      <PageHeader
-        title="New Review Cycle"
-        description="Nothing is sent until you start goal setting on the next page."
-      />
+      <PageHeader title="New Review Cycle" />
       <form onSubmit={save} className="card stack">
         {error && <Notice tone="danger">{error}</Notice>}
         <div className="form-row">

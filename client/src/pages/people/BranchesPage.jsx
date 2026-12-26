@@ -42,7 +42,6 @@ export default function BranchesPage() {
       <PeopleTrail />
       <PageHeader
         title="Branches"
-        description="The places each company works from. Stock is received at and issued from a branch in the Inventory System."
         actions={
           canEdit && editing !== 'new' && <Button onClick={() => setEditing('new')}>Add Branch</Button>
         }

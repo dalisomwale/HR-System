@@ -75,8 +75,6 @@ const MY_WORK = [
   { to: '/leave/balances', label: 'My Leave Balances', icon: Scale },
   { to: '/notifications', label: 'Notifications', icon: Bell, count: 'own' },
 ];
-/** Pages in the flat, open style (D148) sit on white; the rest keep the grey page for now. */
-const FLAT_PAGES = new Set(['/home']);
 /** Menu counts that are unread notifications (the others are work waiting). */
 const UNREAD_COUNTS = new Set(['unread', 'own', 'team']);
 const MANAGER = [
@@ -887,9 +885,7 @@ export default function AppShell() {
 
       <main
         id="main"
-        className={`flex min-h-screen min-w-0 flex-col px-3.5 py-[18px] sm:px-6 lg:ml-60 lg:px-8 lg:py-7 ${
-          FLAT_PAGES.has(pathname) ? 'bg-white' : ''
-        }`}
+        className="flex min-h-screen min-w-0 flex-col px-3.5 py-[18px] sm:px-6 lg:ml-60 lg:px-8 lg:py-7"
       >
         {/*
           Every page starts the same distance from the menu and uses the same width, up to 1,400px;

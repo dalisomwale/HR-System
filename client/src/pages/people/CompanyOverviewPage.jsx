@@ -39,7 +39,6 @@ export default function CompanyOverviewPage() {
       <PeopleTrail />
       <PageHeader
         title="Company Overview"
-        description="Every company in the group, side by side"
         actions={
           can(me, 'people.org') && <ButtonLink to="/people/companies/manage"> Manage Companies</ButtonLink>
         }

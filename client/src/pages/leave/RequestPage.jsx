@@ -148,10 +148,7 @@ export default function RequestPage() {
                     )}
                     {can.resubmit && (
                       <Section title="Returned For Correction">
-                        <p className="mb-3 text-sm">
-                          HR returned this request. Read their comment under Approval, correct the details and
-                          send it again.
-                        </p>
+                        <p className="mb-3 text-sm">Correct it and send it again.</p>
                         <Button onClick={() => setEditing(true)}>Correct And Resubmit</Button>
                       </Section>
                     )}
@@ -320,10 +317,6 @@ function DecisionPanel({ request: r, stage }) {
   return (
     <Section title={isHr ? 'HR Decision' : 'Your Decision'} className="border-brand ring-1 ring-brand">
       <div className="space-y-3">
-        <p className="text-sm">
-          This request is waiting for your decision. Approve it
-          {isHr ? ', return it for correction' : ', offer different dates'} or reject it.
-        </p>
         {isHr && r.documentRequirement && !r.documentRequirement.provided && (
           <Notice tone="pending">
             The policy asks for {r.documentRequirement.description ?? 'a supporting document'}, and none has
@@ -472,7 +465,6 @@ function OfferPanel({ request: r }) {
           >
             Accept These Dates
           </Button>
-          <p className="mt-1 text-xs text-muted">It goes back to your manager for approval, then to HR.</p>
         </div>
         <div className="border-t border-rule pt-4">
           <Field id="withdrawReason" label="Reason For Withdrawing" error={missing}>

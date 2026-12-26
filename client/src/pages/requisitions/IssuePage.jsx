@@ -42,10 +42,7 @@ export default function IssuePage() {
   const item = items.find((i) => String(i.id) === itemId) ?? null;
   return (
     <div>
-      <PageHeader
-        title="Issue Stock"
-        description="Give items to a department. Stock comes out of the branch you choose."
-      />
+      <PageHeader title="Issue Stock" />
       {msg && (
         <div className="mb-4">
           <Notice tone={msg.tone}>{msg.text}</Notice>

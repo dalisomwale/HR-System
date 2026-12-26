@@ -39,7 +39,6 @@ export default function DocumentsPanel({ request: r }) {
     <div className="grid gap-4">
       <Section
         title="Handover Sheet"
-        description="The handover template in Excel, filled in by the employee."
         actions={
           r.can.uploadDocument && (
             <a href={HANDOVER_TEMPLATE_URL} className="card-link">

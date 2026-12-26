@@ -48,10 +48,7 @@ export function ProbationListPage() {
   };
   return (
     <div>
-      <PageHeader
-        title="Probation Reviews"
-        description="Reviews start by themselves 30 days before probation ends. The manager recommends; HR decides, and the employee record is updated."
-      />
+      <PageHeader title="Probation Reviews" />
       {msg && (
         <div className="mb-4">
           <Notice tone={msg.tone}>{msg.text}</Notice>
@@ -117,10 +114,7 @@ export function ProbationListPage() {
             </Table>
           )}
           {q.data.notStarted.length > 0 && (
-            <Section
-              title="Probation Ending, No Review Yet"
-              description="They are started automatically 30 days before the end date; start one sooner here."
-            >
+            <Section title="Probation Ending, No Review Yet">
               <Table title="Probation Not Started" tools={false}>
                 <thead>
                   <tr>

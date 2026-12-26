@@ -62,7 +62,6 @@ export default function NotificationSettingsPage() {
     <div className="max-w-5xl">
       <PageHeader
         title="Notifications"
-        description="Choose which leave notifications are sent, and which are also emailed. Each one appears under Notifications in the system; an email is sent as well where Email is ticked."
         actions={
           <>
             <Button variant="secondary" onClick={reset}>

@@ -379,7 +379,7 @@ export function FloatApprovalsPage() {
   );
   return (
     <div>
-      <PageHeader title="Approvals" description="Waiting for the Operations Officer, or a director." />
+      <PageHeader title="Approvals" />
       <div className="stack">
         {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
         {nothing && (
@@ -388,11 +388,7 @@ export function FloatApprovalsPage() {
           </div>
         )}
         {d.confirmations.length > 0 && (
-          <Section
-            title="Openings And Closings To Confirm"
-            description="Check the figures the branch entered against the books, correct them if needed, and confirm."
-            className="border-brand ring-1 ring-brand"
-          >
+          <Section title="Openings And Closings To Confirm" className="border-brand ring-1 ring-brand">
             <div className="stack">
               {d.confirmations.map((x) => (
                 <ConfirmCount
@@ -661,10 +657,7 @@ export function FloatVariancesPage() {
   });
   return (
     <div>
-      <PageHeader
-        title="Surplus And Deficit"
-        description="Differences found at store closings and handovers. The Operations Officer resolves them on Approvals."
-      />
+      <PageHeader title="Surplus And Deficit" />
       <div className="mb-4 w-64">
         <Field id="vr-status" label="Status">
           <Select

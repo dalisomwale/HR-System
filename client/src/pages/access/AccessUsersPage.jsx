@@ -249,11 +249,7 @@ function UserForm({ module, user, roles, onDone, onCancel }) {
               </Select>
             </Field>
           ) : (
-            <Field
-              id="iu-employee"
-              label="Employee"
-              hint="Active employees in Employee Management without a role here."
-            >
+            <Field id="iu-employee" label="Employee">
               <Select id="iu-employee" value={employeeId} onChange={(e) => setEmployeeId(e.target.value)}>
                 <option value="">{candidates.isPending ? 'Loading…' : 'Choose An Employee'}</option>
                 {(candidates.data?.items ?? []).map((c) => (

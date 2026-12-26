@@ -83,7 +83,7 @@ export function ImportEmployees() {
     <div className="grid gap-4">
       <Section
         title="Columns"
-        description="Upload an Excel workbook (.xlsx) or a CSV file. The first row must contain these column names; in Excel, only the first sheet is read."
+        description="Excel (.xlsx) or CSV, with these column names in the first row."
         actions={
           <div className="flex flex-wrap gap-2">
             {[
@@ -131,9 +131,6 @@ export function ImportEmployees() {
           </label>
           <span className="muted-text">{file ? file.name : 'No file chosen yet'}</span>
         </div>
-        <p className="mt-2 text-sm text-muted">
-          The file is checked first. Nothing is saved until you confirm the import.
-        </p>
         {fileError && (
           <div className="mt-4">
             <Notice tone="danger">{fileError}</Notice>

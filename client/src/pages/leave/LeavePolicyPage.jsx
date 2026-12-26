@@ -11,10 +11,7 @@ export default function LeavePolicyPage() {
   const q = useQuery({ queryKey: ['leave-types'], queryFn: () => api.get('/api/leave/types') });
   return (
     <div className="max-w-4xl">
-      <PageHeader
-        title="Leave Policy"
-        description="The leave you can take, what each type is for and what it needs."
-      />
+      <PageHeader title="Leave Policy" />
       {q.isPending && <Loading />}
       {q.isError && <LoadError error={q.error} onRetry={q.refetch} />}
       {q.data &&

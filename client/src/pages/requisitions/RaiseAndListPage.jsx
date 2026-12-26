@@ -14,10 +14,7 @@ export default function RaiseAndListPage() {
   if (!rq.data?.canRaise) return <RequisitionsListPage />;
   return (
     <div className="stack">
-      <PageHeader
-        title="Raise A Requisition"
-        description="Ask for something to be bought for your department. Your requisitions and those waiting for you are below."
-      />
+      <PageHeader title="Raise A Requisition" />
       <RaisePage embedded />
       <RequisitionsListPage embedded />
     </div>

@@ -195,11 +195,7 @@ export default function DepartmentPage() {
             </Section>
           </div>
 
-          <Section
-            title="People"
-            description="Everyone in this department; people who have left are marked Left. Select a name to see or edit their details."
-            className="scroll-mt-20"
-          >
+          <Section title="People" className="scroll-mt-20">
             <span id="department-people" />
             {people.isPending ? (
               <Loading />

@@ -52,7 +52,6 @@ export default function CategoriesPage() {
     <div>
       <PageHeader
         title="Stock Categories"
-        description="How stock items are grouped."
         actions={
           canEdit && editing !== 'new' && <Button onClick={() => setEditing('new')}>Add Category</Button>
         }
