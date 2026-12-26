@@ -152,7 +152,7 @@ export default function LauncherPage() {
   return (
     <AppFrame>
       <PageHeader title="Applications" actions={<TodayDate />} />
-      <ActionTiles>
+      <ActionTiles className="is-counts">
         {apps.map((app) => (
           <ActionTile
             key={app.id}

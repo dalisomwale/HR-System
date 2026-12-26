@@ -115,8 +115,8 @@ export function Kpi({ label, value, unit, note, to, tone, small }) {
 }
 
 /** Big solid-colour shortcut buttons. tone: stock (navy), receive (green), issue (orange), request (gold), reports (teal). */
-export function ActionTiles({ children }) {
-  return <div className="action-tiles">{children}</div>;
+export function ActionTiles({ children, className }) {
+  return <div className={cx('action-tiles', className)}>{children}</div>;
 }
 export function ActionTile({ to, icon: Icon, title, desc, badge, tone = 'stock', off = false }) {
   const body = (

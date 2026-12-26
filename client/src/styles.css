@@ -427,6 +427,23 @@
     --tone: #116e7a;
   }
   /* Applications not built yet: greyed out and not clickable, with no label (D138). */
+  /* Applications page (D148): the count sits on the tile's top right corner, half outside it. */
+  .action-tiles.is-counts {
+    padding-top: 10px;
+  }
+  .action-tiles.is-counts .at-badge {
+    top: -10px;
+    right: -10px;
+    min-width: 1.6rem;
+    height: 1.6rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 6px;
+    font-size: 0.8rem;
+    line-height: 1;
+    z-index: 1;
+  }
   .action-tile.is-off {
     --tone: #a3aab8;
     cursor: not-allowed;
