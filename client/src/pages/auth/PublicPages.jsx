@@ -309,7 +309,7 @@ function PhoneSignIn() {
       ) : (
         <div className="space-y-4">
           <p className="text-[0.85rem] text-[#8a8d99]">
-            Choose 6 digits you will remember. Not 123456 or the same digit six times. Keep it to yourself.
+            Choose 6 digits. Not 123456 or the same digit six times.
           </p>
           <div>
             <label htmlFor="ph-new" className={LABEL}>

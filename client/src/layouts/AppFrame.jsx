@@ -53,7 +53,7 @@ export function LogOutButton({ icon = false }) {
         onConfirm={logOut}
         onCancel={() => setAsking(false)}
       >
-        Log out of the Altus Portal? You will need to sign in with Microsoft again to come back.
+        Log out of the Altus Portal?
       </ConfirmDialog>
     </>
   );

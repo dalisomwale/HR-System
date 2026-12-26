@@ -142,11 +142,7 @@ function Tile({ b, accent }) {
 
 export function BalanceTiles({ items }) {
   if (!items.length) {
-    return (
-      <EmptyState title="No Leave Types Are Active Yet">
-        HR activates leave types after reviewing the policy settings.
-      </EmptyState>
-    );
+    return <EmptyState title="No Leave Types Are Active Yet" />;
   }
   // Types with a quota first, in the order HR set; then those without one.
   const order = { BALANCE: 0, ALLOWANCE: 0, PER_OCCASION: 1, UNLIMITED: 1 };

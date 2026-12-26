@@ -172,7 +172,6 @@ export default function EmployeeRecordPage() {
         <div id="panel-personal" role="tabpanel">
           <InfoList
             title="Personal Details"
-            note="The employee keeps these up to date on My Profile; HR records sex."
             rows={[
               ['Mobile Number', e.personal?.mobilePhone],
               ['Personal Email', e.personal?.personalEmail],
@@ -186,7 +185,6 @@ export default function EmployeeRecordPage() {
         <div id="panel-kin" role="tabpanel">
           <InfoList
             title="Next Of Kin"
-            note="Who to contact in an emergency. The employee keeps this up to date on My Profile."
             rows={[
               ['Name', e.personal?.emergencyContactName],
               ['Relationship', e.personal?.emergencyContactRelationship],

@@ -211,9 +211,7 @@ export default function DirectoryPage() {
                   </>
                 )
               }
-            >
-              Add staff one at a time, or import your staff list from a CSV file.
-            </EmptyState>
+            />
           )}
         </div>
       ) : (

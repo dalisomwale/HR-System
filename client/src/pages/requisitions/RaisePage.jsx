@@ -237,9 +237,7 @@ export default function RaisePage({ embedded = false }) {
               />
               <span>
                 <span className="font-medium">IT-related</span>
-                <span className="block text-xs text-muted">
-                  IT will get the quotations. Leave unticked to attach the quotations yourself.
-                </span>
+                <span className="block text-xs text-muted">IT gets the quotations.</span>
               </span>
             </label>
           </div>

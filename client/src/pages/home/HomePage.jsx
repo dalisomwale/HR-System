@@ -46,26 +46,13 @@ function Shortcuts({ me, i }) {
   const waiting = (n) => (n > 0 ? `${n} waiting` : undefined);
   return (
     <ActionTiles>
-      <ActionTile
-        to="/leave/apply"
-        icon={CalendarPlus}
-        title="Apply For Leave"
-        desc="Book time off"
-        tone="receive"
-      />
-      <ActionTile
-        to="/leave/balances"
-        icon={Scale}
-        title="My Leave Balances"
-        desc="Days you have left"
-        tone="reports"
-      />
+      <ActionTile to="/leave/apply" icon={CalendarPlus} title="Apply For Leave" tone="receive" />
+      <ActionTile to="/leave/balances" icon={Scale} title="My Leave Balances" tone="reports" />
       {(me.isManager || me.isDelegate || hasRole(me, 'HR_ADMIN')) && (
         <ActionTile
           to="/approvals"
           icon={ClipboardCheck}
           title="Approvals"
-          desc="Your team's requests"
           badge={waiting(i.teamApprovals)}
           tone="issue"
         />
@@ -75,19 +62,12 @@ function Shortcuts({ me, i }) {
           to="/hr/approvals"
           icon={ShieldCheck}
           title="HR Approvals"
-          desc="Final decisions"
           badge={waiting(i.hrApprovals)}
           tone="request"
         />
       )}
       {seesWholeGroup(me) && !can(me, 'leave.approve_final') && (
-        <ActionTile
-          to="/hr"
-          icon={LayoutGrid}
-          title="Group Overview"
-          desc="Leave across the group"
-          tone="request"
-        />
+        <ActionTile to="/hr" icon={LayoutGrid} title="Group Overview" tone="request" />
       )}
     </ActionTiles>
   );

@@ -85,22 +85,10 @@ export default function RequisitionsHomePage() {
         {/* Shortcuts, as on the inventory system's dashboard. */}
         <ActionTiles>
           {a.receive && (
-            <ActionTile
-              to="/inventory/receive"
-              icon={PackagePlus}
-              title="Receive Stock"
-              desc="Record a delivery"
-              tone="receive"
-            />
+            <ActionTile to="/inventory/receive" icon={PackagePlus} title="Receive Stock" tone="receive" />
           )}
           {a.issue && (
-            <ActionTile
-              to="/inventory/issue"
-              icon={PackageMinus}
-              title="Issue Stock"
-              desc="Give items to a department"
-              tone="issue"
-            />
+            <ActionTile to="/inventory/issue" icon={PackageMinus} title="Issue Stock" tone="issue" />
           )}
           {a.stock && (
             <ActionTile
@@ -116,7 +104,6 @@ export default function RequisitionsHomePage() {
               to="/inventory/requests"
               icon={FilePlus2}
               title="Raise A Requisition"
-              desc="Ask for something to be bought"
               tone="request"
             />
           )}
@@ -124,18 +111,11 @@ export default function RequisitionsHomePage() {
             to="/inventory/requests"
             icon={ShoppingCart}
             title="Requisitions"
-            desc="What needs buying"
             badge={a.waiting > 0 ? `${a.waiting} waiting` : undefined}
             tone="stock"
           />
           {a.reports && (
-            <ActionTile
-              to="/inventory/reports"
-              icon={FileBarChart}
-              title="Monthly Reports"
-              desc="View and export to Excel"
-              tone="reports"
-            />
+            <ActionTile to="/inventory/reports" icon={FileBarChart} title="Monthly Reports" tone="reports" />
           )}
         </ActionTiles>
 

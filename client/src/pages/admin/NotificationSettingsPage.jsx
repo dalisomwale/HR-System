@@ -50,7 +50,7 @@ export default function NotificationSettingsPage() {
         items: items.map((i) => ({ key: i.key, ...v[i.key] })),
       });
       qc.setQueryData(['notification-settings'], r);
-      setMsg({ tone: 'ok', text: 'Saved. The change applies to notifications sent from now on.' });
+      setMsg({ tone: 'ok', text: 'Saved.' });
     } catch (err) {
       setMsg({ tone: 'danger', text: err.message });
     } finally {

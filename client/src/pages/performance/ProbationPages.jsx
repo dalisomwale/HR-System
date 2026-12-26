@@ -37,7 +37,7 @@ export function ProbationListPage() {
       await api.post('/api/performance/probation', { employeeId: employee.id });
       setMsg({
         tone: 'ok',
-        text: `Probation review started for ${employee.name}. Their manager has been asked to complete it.`,
+        text: `Probation review started for ${employee.name}.`,
       });
       qc.invalidateQueries({ queryKey: ['pf-probation'] });
     } catch (err) {

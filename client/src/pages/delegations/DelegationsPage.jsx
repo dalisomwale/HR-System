@@ -218,9 +218,7 @@ export function DelegationsPage() {
             </>
           ) : (
             q.data.received.length === 0 && (
-              <EmptyState title="Nothing To Show">
-                Delegation is for managers. Nobody has asked you to cover their approvals.
-              </EmptyState>
+              <EmptyState title="Nobody has asked you to cover their approvals." />
             )
           )}
         </>

@@ -304,7 +304,7 @@ export function VacancyFormPage() {
               checked={val.isInternal}
               onChange={(ev) => setV({ ...val, isInternal: ev.target.checked })}
             />
-            Show it to staff under Open Positions, so they can apply
+            Show to staff under Open Positions
           </label>
           {id && (
             <Field id="v-st" label="Status">

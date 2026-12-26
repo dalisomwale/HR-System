@@ -101,9 +101,7 @@ export default function AccessUsersPage({ module, base }) {
       {users.data &&
         (users.data.items.length === 0 ? (
           <div className="card p-0">
-            <EmptyState title="Nobody has a role here yet.">
-              Add a user to give someone access. The System Administrator always has full access.
-            </EmptyState>
+            <EmptyState title="Nobody has a role here yet." />
           </div>
         ) : (
           <Table>

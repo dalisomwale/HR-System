@@ -256,8 +256,7 @@ export function FloatRecordPage() {
           </div>
         )}
         <Notice tone="pending" title="Waiting For The Operations Officer">
-          Your opening figures have been sent. You can record transactions once the Operations Officer
-          confirms them.
+          Your opening figures have been sent.
         </Notice>
       </div>
     );
@@ -267,10 +266,7 @@ export function FloatRecordPage() {
       <div className="max-w-2xl">
         <PageHeader title="Record A Transaction" description={branch.name} />
         {picker}
-        <Notice tone="neutral" title="The Store Is Closed For Today">
-          The day's transactions are closed and the daily report has been sent. Open the store again on the
-          next working day.
-        </Notice>
+        <Notice tone="neutral" title="The Store Is Closed For Today" />
       </div>
     );
   }
@@ -406,7 +402,7 @@ export function FloatRecordPage() {
         <TurnedDown branchId={branch.id} />
         <p className="text-sm">
           <Link to="/float/branch" className="text-brand hover:underline">
-            Today at the branch: transactions, cash to finance, hand over, close the store
+            Today at the branch
           </Link>
         </p>
       </div>
@@ -502,21 +498,13 @@ export function FloatBranchPage() {
       <div className="stack">
         {msg && <Notice tone={msg.tone}>{msg.text}</Notice>}
         {d.canRecord && !d.opened && !d.closed && <OpenStore data={d} onDone={refresh} />}
-        {d.opened?.pending && (
-          <Notice tone="pending" title="Opening Waiting For The Operations Officer">
-            Recording starts once the Operations Officer confirms the opening figures.
-          </Notice>
-        )}
+        {d.opened?.pending && <Notice tone="pending" title="Opening Waiting For The Operations Officer" />}
         {d.closed &&
           (d.closePending ? (
-            <Notice tone="pending" title="Closing Waiting For The Operations Officer">
-              The day's transactions are closed. The daily report goes out once the Operations Officer
-              confirms the closing figures.
-            </Notice>
+            <Notice tone="pending" title="Closing Waiting For The Operations Officer" />
           ) : (
             <Notice tone="neutral" title="Store Closed">
-              The day's transactions are closed and the daily report has gone to the Operations Officer, the
-              managers, the directors and the System Admin.
+              The daily report has been sent.
             </Notice>
           ))}
         <Balances accounts={d.accounts} />
@@ -699,10 +687,7 @@ function CountForm({ data, kind, onDone, onCancel }) {
   if (result && result.length === 0 && kind === 'CLOSE') {
     return (
       <Section title="Store Closed" className="border-brand ring-1 ring-brand">
-        <Notice tone="pending" title="Sent To The Operations Officer">
-          The day's transactions are closed. Your closing figures have gone to the Operations Officer; the
-          daily report goes out once they confirm them.
-        </Notice>
+        <Notice tone="pending" title="Sent To The Operations Officer" />
         <div className="mt-3">
           <Button onClick={() => onDone(null)}>Done</Button>
         </div>

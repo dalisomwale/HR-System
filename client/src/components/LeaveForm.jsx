@@ -163,7 +163,7 @@ export function LeaveForm({
     setMessage(null);
     if (!handoverFile && !hasHandoverSheet) {
       setError('handoverSheet', {
-        message: 'Attach your handover sheet: download the template, fill it in and attach it.',
+        message: 'Attach your handover sheet.',
       });
       return;
     }
@@ -188,10 +188,7 @@ export function LeaveForm({
     <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
       <Section title="Request Details">
         {available.length === 0 ? (
-          <Notice tone="pending" title="No leave types are available yet.">
-            HR is still reviewing the leave policy settings. Leave types appear here once HR has activated
-            them.
-          </Notice>
+          <Notice tone="pending" title="No leave types are available yet." />
         ) : (
           <form onSubmit={handleSubmit(send)} noValidate className="grid gap-4 sm:grid-cols-2">
             <Field

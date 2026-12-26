@@ -18,9 +18,7 @@ export default function SuppliersPage() {
       {q.data &&
         (q.data.items.length === 0 ? (
           <div className="card p-0">
-            <EmptyState title="No suppliers yet.">
-              Suppliers appear here once stock is received from them.
-            </EmptyState>
+            <EmptyState title="No suppliers yet." />
           </div>
         ) : (
           <Table>

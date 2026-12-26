@@ -559,9 +559,7 @@ function ActionBox({ appraisal: a, onDone }) {
       <div className="space-y-3 text-sm">
         {goalsStep && v.self && a.status === 'GOALS_DRAFT' && (
           <>
-            <p>
-              Write your goals for the year (save them on the left), then send them to your manager to agree.
-            </p>
+            <p>Send your goals to your manager when they are ready.</p>
             <Button busy={busy === 'SUBMIT_GOALS'} onClick={() => send('SUBMIT_GOALS')}>
               Send Goals To My Manager
             </Button>
@@ -615,7 +613,6 @@ function ActionBox({ appraisal: a, onDone }) {
         )}
         {midManager && (
           <>
-            <p>Read the progress on the left and give your mid-year comments.</p>
             {commentField('Your comments', 'Required.')}
             <Button busy={busy === 'MID_MANAGER'} onClick={() => send('MID_MANAGER')}>
               Complete Mid-year Review

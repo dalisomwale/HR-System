@@ -47,11 +47,7 @@ export function YearSelect({ year, setYear }) {
 
 export function BalanceCards({ items, showPending = true }) {
   if (!items.length) {
-    return (
-      <EmptyState title="No Leave Types Are Active Yet">
-        HR activates leave types after reviewing the policy settings.
-      </EmptyState>
-    );
+    return <EmptyState title="No Leave Types Are Active Yet" />;
   }
   const dash = <span className="text-muted">—</span>;
   return (
