@@ -561,6 +561,13 @@ export function Table({ children, stack = true, tools = true, title, onExport })
         }
       }
     }
+    // Short values (references, dates, names, amounts) stay on one line on wider screens (D151).
+    for (const cell of table.querySelectorAll('tbody td')) {
+      cell.classList.toggle(
+        'cell-short',
+        !cell.hasAttribute('colspan') && cell.textContent.trim().length <= 32,
+      );
+    }
     if (!tools) return;
     // The period filter: hide rows outside it. Rows without a date stay visible.
     const dates = rowDates(table);

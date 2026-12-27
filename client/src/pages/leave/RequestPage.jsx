@@ -726,7 +726,7 @@ function Approval({ request: r }) {
   ];
   return (
     <Section title="Approval">
-      <ol className="grid gap-3 sm:grid-cols-2">
+      <ol className="grid grid-cols-2 gap-3">
         {stages.map((s) => {
           const d = s.decision;
           return (

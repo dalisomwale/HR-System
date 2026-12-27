@@ -240,7 +240,7 @@ export function AppraisalPage() {
         }
       />
       <div className="stack">
-        <ol className="grid gap-3 sm:grid-cols-4">
+        <ol className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {STEPS.map(([label, during], i) => {
             const end = ORDER.indexOf(during.at(-1));
             const done = at > end;

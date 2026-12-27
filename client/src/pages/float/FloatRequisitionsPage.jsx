@@ -248,7 +248,7 @@ function RequisitionCard({ r, onDone }) {
         <p>
           <span className="font-semibold">{what}</span> · {r.reason}
         </p>
-        <ol className="grid gap-2 sm:grid-cols-3">
+        <ol className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {r.steps.map((s) => (
             <li key={s.label} className="rounded-md border border-rule p-2">
               <p className="font-semibold">{s.label}</p>

@@ -410,7 +410,7 @@ export function HiringRequestPage() {
         )}
         <div className="grid min-w-0 gap-4">
           <Section title="Approval">
-            <ol className="grid gap-3 sm:grid-cols-2">
+            <ol className="grid grid-cols-2 gap-3">
               <Step
                 title="HR Check"
                 done={r.review}
