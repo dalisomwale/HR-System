@@ -82,7 +82,7 @@ export async function notify(
         return {
           recipient_id: p.id,
           to_address: p.email,
-          subject: `${email.subject ?? title} - ${SENDER_NAME}`.slice(0, 255),
+          subject: `${SENDER_NAME} - ${email.subject ?? title}`.slice(0, 255),
           body_html: html,
           body_text: text,
           event_type: event,

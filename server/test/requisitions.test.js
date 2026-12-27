@@ -169,6 +169,15 @@ describe('Requisitions: the workflow', () => {
     expect((await act(people.director, id, 'APPROVE')).status).toBe(400);
     expect((await act(people.director, id, 'APPROVE', { quoteId: q1.body.id })).status).toBe(200);
     expect(await status(id)).toBe('ACCOUNTS');
+    // The emails say what happened and what is needed, so nobody has to call to ask (D153).
+    const toDirector = await db('notifications')
+      .where({ recipient_id: ids.director, event_type: 'REQUISITION_DIRECTOR' })
+      .first('body');
+    expect(toDirector.body).toMatch(/2 quotations are attached/);
+    const toAccounts = await db('notifications').where({ event_type: 'REQUISITION_ACCOUNTS' }).first('body');
+    expect(toAccounts.body).toMatch(
+      /approved this requisition with the quotation from Toner World for K2,400\.00/,
+    );
 
     expect((await act(people.manager, id, 'TO_AM')).status).toBe(403);
     expect((await act(people.clerk, id, 'TO_AM', { note: 'Pay by EFT, invoice 1182' })).status).toBe(200);
@@ -533,7 +542,7 @@ describe('Stock threshold alerts (D111)', () => {
       const mail = await db('email_outbox')
         .where({ recipient_id: ids.storekeeper, event_type: 'STOCK_LOW' })
         .first();
-      expect(mail.subject).toBe('HP 305A toner is running low - Altus Portal');
+      expect(mail.subject).toBe('Altus Portal - HP 305A toner is running low');
       expect(mail.body_text).toMatch(/Inventory System/);
       expect(mail.body_text).toMatch(/Reorder Level: 3/);
       // 3 -> 2: still low, no second alert. People without a stock keeper's role are not told.

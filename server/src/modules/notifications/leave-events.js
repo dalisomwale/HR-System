@@ -122,7 +122,7 @@ const OUTCOME = {
     'See the reason in the leave system.',
     'Rejected by manager',
   ],
-  HR_APPROVED: ['approved', 'Your leave is confirmed.', 'Approved'],
+  HR_APPROVED: ['approved', 'Your leave was confirmed.', 'Approved'],
   HR_REJECTED: ['not approved by HR', 'See the reason in the leave system.', 'Rejected by HR'],
   HR_RETURNED: [
     'returned for correction',
@@ -162,10 +162,10 @@ export async function leaveRequestEvent(
         heading,
         intro:
           kind === 'SUBMITTED'
-            ? `Your leave request has been received. ${atHr ? 'It has gone to HR for final approval.' : 'Your manager has been asked to review it.'}`
-            : `Your corrected leave request has been resubmitted. ${atHr ? 'It is with HR for final approval.' : 'Your manager has been asked to review it.'}`,
+            ? `Your leave request has been received. ${atHr ? 'HR will give the final decision and we will update you shortly.' : 'Your manager will review it and we will update you shortly.'}`
+            : `Your corrected leave request has been resubmitted. ${atHr ? 'HR will give the final decision and we will update you shortly.' : 'Your manager will review it and we will update you shortly.'}`,
         rows: rows(r, atHr ? 'With HR for final approval' : 'With your manager for review'),
-        action: 'You will be told at each step. You can follow it in the leave system.',
+        action: 'You will be informed at each step. You can also follow it in the leave system.',
       },
     });
     await toStage(trx, r, actorId);
@@ -294,7 +294,7 @@ export async function leaveRequestEvent(
       email: {
         subject: `${who}'s leave was ${outcome}: ${r.reference}`,
         heading: `Leave ${outcome}`,
-        intro: `HR has dealt with ${who}'s leave request: it was ${outcome}.`,
+        intro: TEAM_INTRO[kind](who),
         rows: rows(r, outcome[0].toUpperCase() + outcome.slice(1)),
       },
     });
@@ -302,6 +302,12 @@ export async function leaveRequestEvent(
   if (kind === 'MANAGER_APPROVED') await toStage(trx, r, actorId);
 }
 
+// What the manager reads in the email about a team member's final decision.
+const TEAM_INTRO = {
+  HR_APPROVED: (who) => `HR has approved ${who}'s leave request.`,
+  HR_REJECTED: (who) => `HR has not approved ${who}'s leave request.`,
+  HR_RETURNED: (who) => `HR has returned ${who}'s leave request to them for correction.`,
+};
 const TEAM_OUTCOME = {
   HR_APPROVED: 'approved',
   HR_REJECTED: 'not approved by HR',

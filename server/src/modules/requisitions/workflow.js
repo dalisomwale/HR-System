@@ -192,39 +192,207 @@ const NEXT_TITLES = {
   PAID: 'is paid and waiting to be received into stock',
 };
 
-/** Tell the people whose turn it now is, and the raiser when it is paid, received or returned. */
-export async function notifyStage(trx, r, status, actorId) {
-  const link = `/inventory/requests/${r.id}`;
+const kwacha = (n) =>
+  `K${Number(n).toLocaleString('en-ZM', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const person = (p) => (p?.first_name ? `${p.first_name} ${p.last_name}` : null);
+// Actions that send a requisition back, whose note is the reason.
+const SENT_BACK = new Set(['REJECTED', 'AM_REJECTED', 'CFO_REJECTED', 'BACK_TO_IT', 'CANCELLED']);
+
+/** Everything an email needs to explain a requisition without a phone call (D153). */
+async function details(trx, id) {
+  const r = await trx('requisitions as r')
+    .leftJoin('employees as e', 'e.id', 'r.requested_by')
+    .leftJoin('departments as d', 'd.id', 'r.department_id')
+    .leftJoin('companies as c', 'c.id', 'r.company_id')
+    .leftJoin('stock_branches as b', 'b.id', 'r.branch_id')
+    .leftJoin('requisition_files as q', 'q.id', 'r.quote_id')
+    .where('r.id', id)
+    .first(
+      'r.*',
+      'e.first_name',
+      'e.last_name',
+      'd.name as hr_department_name',
+      'c.name as company_name',
+      'b.name as branch_name',
+      'q.supplier as quote_supplier',
+      'q.amount as quote_amount',
+    );
+  const last = await trx('requisition_events as v')
+    .leftJoin('employees as e', 'e.id', 'v.actor_id')
+    .where('v.requisition_id', id)
+    .orderBy('v.id', 'desc')
+    .first('v.action', 'v.note', 'e.first_name', 'e.last_name');
+  const quotes = await trx('requisition_files')
+    .where({ requisition_id: id, kind: 'QUOTE' })
+    .count({ n: '*' })
+    .first();
+  // Imported requisitions keep a department name with no HR department behind it.
+  r.department_name = r.hr_department_name ?? r.department_name ?? null;
+  return { r, last, quotes: Number(quotes?.n ?? 0) };
+}
+
+/** What happened, said plainly for the people whose turn it now is. */
+function stageText(status, { r, last, quotes }) {
+  const raiser = person(r) ?? 'Someone';
+  const from = r.department_name ? `${raiser} (${r.department_name})` : raiser;
+  const by = person(last) ?? 'Someone';
+  const back = last && SENT_BACK.has(last.action);
+  const quote = r.quote_supplier
+    ? `the quotation from ${r.quote_supplier} for ${kwacha(r.quote_amount)}`
+    : 'the chosen quotation';
+  switch (status) {
+    case 'QUOTES_IT':
+      return back
+        ? [
+            `${by} has asked IT for new quotations for this requisition.`,
+            'Please get new quotations from suppliers, attach them, and send the requisition to the director again.',
+          ]
+        : [
+            `${from} has raised a requisition for an IT item. Before a director can approve it, IT needs to get quotations from suppliers.`,
+            'Please attach at least one quotation (supplier and amount), then send it to the director for approval.',
+          ];
+    case 'QUOTES_DEPT':
+      return [
+        `Your requisition has been raised. Before a director can approve it, it needs quotations from suppliers.`,
+        'Please attach at least one quotation (supplier and amount), then send it to the director for approval.',
+      ];
+    case 'RETURNED':
+      return [
+        `${by} did not approve this requisition and returned it to your department.`,
+        'Please read the reason below, make the changes needed (for example, new quotations), and resubmit it to the director, or cancel it if it is no longer needed.',
+      ];
+    case 'DIRECTOR':
+      return [
+        `${from} needs ${r.quantity} × ${r.item_name}, and ${quotes === 1 ? '1 quotation is' : `${quotes} quotations are`} attached.`,
+        'Please compare the quotations, choose one and approve the requisition, or return it to the department with a reason.',
+      ];
+    case 'ACCOUNTS':
+      return back
+        ? [
+            `The Accounts Manager sent this requisition back to Accounts.`,
+            'Please read the reason below, deal with it, and send the requisition to the Accounts Manager again.',
+          ]
+        : [
+            `${by} approved this requisition with ${quote}.`,
+            'Please check the requisition and the quotation, then send it to the Accounts Manager.',
+          ];
+    case 'ACCOUNTS_MANAGER':
+      return back
+        ? [
+            `The CFO sent this requisition back to the Accounts Manager.`,
+            'Please read the reason below, deal with it, and send the requisition to the CFO again, or send it back to Accounts.',
+          ]
+        : [
+            `Accounts has checked this requisition, approved by the director with ${quote}.`,
+            'Please approve it and send it to the CFO, or send it back to Accounts with a reason.',
+          ];
+    case 'CFO':
+      return [
+        `The Accounts Manager has approved this requisition, with ${quote}. It needs your final approval before it is paid.`,
+        'Please give final approval, or send it back to the Accounts Manager with a reason.',
+      ];
+    case 'PAY':
+      return [
+        `The CFO has given final approval for this requisition, with ${quote}.`,
+        `Please pay ${r.quote_supplier ?? 'the supplier'} and attach the proof of payment to the requisition.`,
+      ];
+    case 'PAID':
+      return [
+        `Accounts has paid ${r.quote_supplier ?? 'the supplier'} for this requisition. The item is on its way.`,
+        'When it is delivered, please receive it into stock against this requisition, so the department knows it has arrived.',
+      ];
+    default:
+      return [`${r.quantity} × ${r.item_name}`, 'Please open the requisition in the inventory system.'];
+  }
+}
+
+function detailRows(status, { r, last }) {
+  const back = last && SENT_BACK.has(last.action);
+  return [
+    ['Reference', ref(r.id)],
+    ['Item', r.item_name],
+    ['Quantity', String(r.quantity)],
+    ['Requested By', person(r) ?? '—'],
+    ...(r.department_name ? [['Department', r.department_name]] : []),
+    ...(r.company_name ? [['Company', r.company_name]] : []),
+    ...(r.branch_name ? [['Branch', r.branch_name]] : []),
+    ['Why It Is Needed', r.reason || '—'],
+    ...(r.quote_supplier ? [['Approved Quotation', `${r.quote_supplier}, ${kwacha(r.quote_amount)}`]] : []),
+    ...(back && last.note
+      ? [[last.action === 'CANCELLED' ? 'Reason For Cancelling' : 'Reason Sent Back', last.note]]
+      : []),
+    ...(last && person(last)
+      ? [['Last Action', `${ACTIONS[last.action] ?? last.action} by ${person(last)}`]]
+      : []),
+    ['Stage Now', STAGES[status].label],
+  ];
+}
+
+// What the raiser is told when it is not their turn (D153).
+const RAISER = {
+  PAID: (r) => ({
+    title: `${ref(r.id)} · ${r.item_name}: paid`,
+    heading: 'Your requisition has been paid',
+    intro: `Accounts has paid ${r.quote_supplier ?? 'the supplier'} for your requisition. Stores will receive the item into stock when it is delivered, and you will be told when it arrives.`,
+  }),
+  RECEIVED: (r) => ({
+    title: `${ref(r.id)} · ${r.item_name}: received`,
+    heading: 'Your item has arrived',
+    intro: `Stores have received ${r.quantity} × ${r.item_name} into stock for your requisition. Please contact Stores to have it issued to you.`,
+  }),
+  CANCELLED: (r, by) => ({
+    title: `${ref(r.id)} · ${r.item_name}: cancelled`,
+    heading: 'Your requisition was cancelled',
+    intro: `${by ?? 'Someone'} cancelled your requisition. It will not go any further. Raise a new one if the item is still needed.`,
+  }),
+};
+
+/** Tell the people whose turn it now is, and the raiser when it is paid, received or cancelled. */
+export async function notifyStage(trx, row, status, actorId) {
+  const link = `/inventory/requests/${row.id}`;
+  const info = await details(trx, row.id);
+  const { r } = info;
   const label = `${ref(r.id)} · ${r.item_name}`;
   const next = (await actorsFor(trx, status, r)).filter((id) => id !== actorId);
   if (NEXT_TITLES[status] && next.length) {
+    const [intro, action] = stageText(status, info);
     await notify(trx, {
       recipients: next,
       event: `REQUISITION_${status}`,
       title: `${label} ${NEXT_TITLES[status]}`,
-      body: STAGES[status].label,
+      body: intro,
       link,
       entityType: 'requisition',
       entityId: r.id,
       email: {
-        subject: `${ref(r.id)} ${NEXT_TITLES[status]}`,
+        subject: `${ref(r.id)} ${NEXT_TITLES[status]}: ${r.quantity} × ${r.item_name}`,
         heading: `${ref(r.id)} ${NEXT_TITLES[status]}`,
-        intro: `${r.quantity} × ${r.item_name}`,
-        rows: [['Stage', STAGES[status].label]],
-        action: 'Open the requisition',
+        intro,
+        rows: detailRows(status, info),
+        action,
         app: 'inventory',
       },
     });
   }
-  // The raiser hears about payment, delivery and rejection even when it is not their turn.
-  if (['PAID', 'RECEIVED', 'CANCELLED'].includes(status) && r.requested_by && r.requested_by !== actorId) {
+  // The raiser hears about payment, delivery and cancelling even when it is not their turn.
+  if (RAISER[status] && r.requested_by && r.requested_by !== actorId) {
+    const t = RAISER[status](r, person(info.last));
     await notify(trx, {
       recipients: [r.requested_by],
       event: `REQUISITION_${status}`,
-      title: `${label}: ${STAGES[status].label.toLowerCase()}`,
+      title: t.title,
+      body: t.intro,
       link,
       entityType: 'requisition',
       entityId: r.id,
+      email: {
+        subject: t.title,
+        heading: t.heading,
+        intro: t.intro,
+        rows: detailRows(status, info),
+        action: 'You can follow the requisition in the inventory system.',
+        app: 'inventory',
+      },
     });
   }
 }

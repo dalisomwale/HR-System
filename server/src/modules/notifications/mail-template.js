@@ -25,7 +25,7 @@ const APPS = {
     open: 'Open in the performance system',
   },
 };
-/** Who every email is from, and how its subject ends (D150). */
+/** Who every email is from, and how its subject starts (D150, D152). */
 export const SENDER_NAME = 'Altus Portal';
 
 const escape = (s) =>

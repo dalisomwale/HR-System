@@ -110,7 +110,7 @@ describe('workflow notifications', () => {
     expect(await notes(emp.id)).toHaveLength(1);
     const [confirm] = await mails(emp.id);
     expect(confirm).toMatchObject({ event_type: 'LEAVE_SUBMITTED' });
-    expect(confirm.body_text).toContain('Your manager has been asked to review it.');
+    expect(confirm.body_text).toContain('Your manager will review it and we will update you shortly.');
   });
 
   it('never names a confidential leave type or includes the reason in an email', async () => {
@@ -345,7 +345,7 @@ describe('email outbox', () => {
     const [m] = await mails(mgr.id);
     expect(m).toMatchObject({
       event_type: 'FLOAT_CLOSE_REMINDER',
-      subject: 'Sign out at Kabwe - Altus Portal',
+      subject: 'Altus Portal - Sign out at Kabwe',
     });
     expect(m.body_text).toContain('Kabwe closes at 17:00.');
     expect(m.body_html).toContain('Float');
@@ -435,7 +435,7 @@ describe('every stage of their leave (D113)', () => {
     expect(await remindBackToWork(db, '2027-03-06')).toBe(0);
     expect((await mails(emp.id)).at(-1)).toMatchObject({
       event_type: 'LEAVE_BACK_TO_WORK',
-      subject: 'You are due back at work on 8 Mar 2027 - Altus Portal',
+      subject: 'Altus Portal - You are due back at work on 8 Mar 2027',
     });
   });
 });
