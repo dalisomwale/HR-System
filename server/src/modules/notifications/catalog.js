@@ -179,6 +179,8 @@ export const LEAVE_NOTIFICATION_GROUPS = [
   {
     title: 'HR',
     hint: 'Sent to everyone whose Leave management role gives the final approval.',
+    // Shown under Human Resource Dept › Notifications, apart from their own leave (D154).
+    hr: true,
     items: [
       {
         key: 'awaiting_hr',
@@ -205,6 +207,10 @@ export const LEAVE_NOTIFICATIONS = LEAVE_NOTIFICATION_GROUPS.flatMap((g) => g.it
 export const LEAVE_EVENTS = LEAVE_NOTIFICATIONS.flatMap((n) => n.events);
 /** Events about a manager's team, listed under Department Manager › Notifications (D147). */
 export const TEAM_EVENTS = LEAVE_NOTIFICATION_GROUPS.filter((g) => g.team).flatMap((g) =>
+  g.items.flatMap((n) => n.events),
+);
+/** Events for HR's final approval, listed under Human Resource Dept › Notifications (D154). */
+export const HR_EVENTS = LEAVE_NOTIFICATION_GROUPS.filter((g) => g.hr).flatMap((g) =>
   g.items.flatMap((n) => n.events),
 );
 const BY_KEY = new Map(LEAVE_NOTIFICATIONS.map((n) => [n.key, n]));

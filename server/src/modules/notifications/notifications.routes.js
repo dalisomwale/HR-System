@@ -4,8 +4,8 @@ import { auditContext, requirePerm } from '../../middleware/auth.js';
 import { writeAudit } from '../audit/audit.service.js';
 import { asyncHandler, idParam, pagination } from '../../utils/validation.js';
 import { badRequest, conflict, notFound } from '../../utils/errors.js';
-import { notify, notificationSettings } from './notify.service.js';
-import { LEAVE_EVENTS, TEAM_EVENTS, leaveNotificationSettings, notificationByKey } from './catalog.js';
+import { APP_PREFIXES, notify, notificationSettings } from './notify.service.js';
+import { HR_EVENTS, TEAM_EVENTS, leaveNotificationSettings, notificationByKey } from './catalog.js';
 
 const view = (n) => ({
   id: n.id,
@@ -19,24 +19,48 @@ const view = (n) => ({
 
 /** Whether the person has the Department Manager section in the Leave menu (as in AppShell). */
 const hasTeamSection = (u) => Boolean(u.isManager || u.isDelegate || u.roles?.includes('HR_ADMIN'));
+/** Whether the person has Human Resource Dept › Notifications (they give final approval on leave). */
+const hasHrSection = (u) => Boolean(u.perms?.includes('leave.approve_final'));
+const APPS = Object.keys(APP_PREFIXES);
+const OTHER_APP_PREFIXES = Object.values(APP_PREFIXES).flat();
+// LIKE treats _ as a wildcard: escape it so FLOAT_ matches only FLOAT_.
+const like = (prefix) => `${prefix.replace(/_/g, '\\_')}%`;
 
 /**
- * The signed-in person's own notifications. Those about their team are listed apart, under
- * Department Manager › Notifications (scope=team); the rest under My Leaves (scope=own). Someone
- * without that section sees everything under My Leaves, so nothing is out of reach (D147).
+ * The signed-in person's own notifications, listed where they belong (D147, D154):
+ *   own          Leave › My Leaves: their leave notifications, less those listed below
+ *   team         Leave › Department Manager: about their team
+ *   hr           Leave › Human Resource Dept: requests for HR's final approval, overdue requests
+ *   leave        every leave notification (the Leave Management tile on Applications)
+ *   inventory, float, recruitment, performance   each application's own Notifications page
+ * Someone without the Department Manager or HR section sees those under My Leaves instead, so
+ * nothing is out of reach.
  */
 export function notificationRoutes({ db }) {
   const router = Router();
   const mine = (req, scope = '') => {
     const q = db('notifications').where({ recipient_id: req.user.id });
-    if (scope === 'team') q.whereIn('event_type', TEAM_EVENTS);
-    else if (scope === 'leave') q.whereIn('event_type', LEAVE_EVENTS);
-    else if (scope === 'own' && hasTeamSection(req.user)) q.whereNotIn('event_type', TEAM_EVENTS);
+    const leaveOnly = () =>
+      q.where((w) => {
+        for (const p of OTHER_APP_PREFIXES) w.whereRaw('event_type NOT LIKE ?', [like(p)]);
+      });
+    if (APPS.includes(scope)) {
+      q.where((w) => {
+        for (const p of APP_PREFIXES[scope]) w.orWhereRaw('event_type LIKE ?', [like(p)]);
+      });
+    } else if (scope === 'team') q.whereIn('event_type', TEAM_EVENTS);
+    else if (scope === 'hr') q.whereIn('event_type', HR_EVENTS);
+    else if (scope === 'leave') leaveOnly();
+    else if (scope === 'own') {
+      leaveOnly();
+      if (hasTeamSection(req.user)) q.whereNotIn('event_type', TEAM_EVENTS);
+      if (hasHrSection(req.user)) q.whereNotIn('event_type', HR_EVENTS);
+    }
     return q;
   };
   const scopeOf = (req) =>
     z
-      .enum(['team', 'own', ''])
+      .enum(['team', 'own', 'hr', 'leave', ...APPS, ''])
       .catch('')
       .parse(req.query.scope ?? '');
   const unreadIn = async (req, scope) =>
@@ -64,14 +88,16 @@ export function notificationRoutes({ db }) {
   router.get(
     '/unread-count',
     asyncHandler(async (req, res) => {
-      // All, and split as the two Notifications items in the Leave menu show them (D147).
-      res.set('Cache-Control', 'no-store').json({
+      // All, and split as each Notifications item in the menus shows them (D147, D148, D154).
+      const out = {
         unread: await unreadIn(req),
         own: await unreadIn(req, 'own'),
         team: hasTeamSection(req.user) ? await unreadIn(req, 'team') : 0,
-        // Leave notifications only, for the Leave Management tile on Applications (D148).
+        hr: hasHrSection(req.user) ? await unreadIn(req, 'hr') : 0,
         leave: await unreadIn(req, 'leave'),
-      });
+      };
+      for (const app of APPS) out[app] = await unreadIn(req, app);
+      res.set('Cache-Control', 'no-store').json(out);
     }),
   );
 

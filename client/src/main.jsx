@@ -218,6 +218,10 @@ createRoot(document.getElementById('root')).render(
               element={<NotificationsPage scope="team" title="Department Notifications" />}
             />
             <Route path="hr" element={need('leave.overview', <HrOverviewPage />)} />
+            <Route
+              path="hr/notifications"
+              element={need('leave.approve_final', <NotificationsPage scope="hr" title="HR Notifications" />)}
+            />
             <Route path="delegation" element={<DelegationsPage />} />
             <Route path="notifications" element={<NotificationsPage />} />
             <Route path="reports" element={<ReportsPage listInMenu />} />
@@ -259,6 +263,10 @@ createRoot(document.getElementById('root')).render(
             </Route>
             <Route path="inventory">
               <Route index element={rqPage(<RequisitionsHomePage />)} />
+              <Route
+                path="notifications"
+                element={<NotificationsPage scope="inventory" title="Inventory Notifications" />}
+              />
               <Route path="requests" element={rqPage(<RaiseAndListPage />)} />
               {/* Raising is on the requisitions page now (D139); the old address still works. */}
               <Route path="requests/new" element={<ToPeople base="/inventory/requests" />} />
@@ -302,6 +310,10 @@ createRoot(document.getElementById('root')).render(
             {/* Recruitment management (D114): open to everyone for Open positions. */}
             <Route path="recruitment">
               <Route index element={<RecruitmentHomePage />} />
+              <Route
+                path="notifications"
+                element={<NotificationsPage scope="recruitment" title="Recruitment Notifications" />}
+              />
               <Route path="requests" element={<HiringRequestsPage />} />
               <Route path="requests/new" element={<HiringRequestFormPage />} />
               <Route path="requests/:id" element={<HiringRequestPage />} />
@@ -335,6 +347,10 @@ createRoot(document.getElementById('root')).render(
             {/* Performance management (D115): everyone has their own appraisal. */}
             <Route path="performance">
               <Route index element={<PerformanceHomePage />} />
+              <Route
+                path="notifications"
+                element={<NotificationsPage scope="performance" title="Performance Notifications" />}
+              />
               <Route path="mine" element={<MyAppraisalsPage />} />
               <Route path="team" element={<TeamAppraisalsPage />} />
               <Route path="appraisals/:id" element={<AppraisalPage />} />
@@ -364,6 +380,10 @@ createRoot(document.getElementById('root')).render(
             </Route>
             {/* The Float system (D117, D126): AMS cash and float, its own module. */}
             <Route path="float">
+              <Route
+                path="notifications"
+                element={<NotificationsPage scope="float" title="Float Notifications" />}
+              />
               <Route
                 index
                 element={floatPage(<FloatDashboardPage />, (r) => r.viewAll || r.admin || r.supervise)}

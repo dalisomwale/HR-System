@@ -209,7 +209,7 @@ describe('team notifications apart from their own (D147)', () => {
     expect(team.unread).toBe(1);
     const own = (await as(mgr).get('/api/notifications?scope=own')).body;
     expect(own.items.map((n) => n.event)).toEqual(['BALANCE_ADJUSTED']);
-    expect((await as(mgr).get('/api/notifications/unread-count')).body).toEqual({
+    expect((await as(mgr).get('/api/notifications/unread-count')).body).toMatchObject({
       unread: 2,
       own: 1,
       team: 1,
@@ -218,7 +218,7 @@ describe('team notifications apart from their own (D147)', () => {
 
     // Mark all as read on one page leaves the other alone.
     expect((await as(mgr).post('/api/notifications/read-all?scope=team')).body.marked).toBe(1);
-    expect((await as(mgr).get('/api/notifications/unread-count')).body).toEqual({
+    expect((await as(mgr).get('/api/notifications/unread-count')).body).toMatchObject({
       unread: 1,
       own: 1,
       team: 0,
@@ -229,7 +229,7 @@ describe('team notifications apart from their own (D147)', () => {
   it('keeps everything under own for someone without the Department Manager section', async () => {
     await notify(db, { recipients: [emp.id], event: 'TEAM_LEAVE_STARTS', title: 'Old team notice' });
     expect((await as(emp).get('/api/notifications?scope=own')).body.total).toBe(1);
-    expect((await as(emp).get('/api/notifications/unread-count')).body).toEqual({
+    expect((await as(emp).get('/api/notifications/unread-count')).body).toMatchObject({
       unread: 1,
       own: 1,
       team: 0,
@@ -247,6 +247,44 @@ describe('team notifications apart from their own (D147)', () => {
     expect((await as(mgr).get('/api/notifications/unread-count')).body).toMatchObject({
       unread: 2,
       leave: 1,
+    });
+  });
+
+  it('lists HR’s approvals under HR and each application’s notifications on its own page (D154)', async () => {
+    await submitAnnual();
+    await as(mgr).post(`/api/approvals/requests/${(await db('leave_requests').first('id')).id}/manager`, {
+      action: 'APPROVE',
+    });
+    for (const event of [
+      'REQUISITION_DIRECTOR',
+      'FLOAT_LOW',
+      'HIRING_REQUEST_TO_APPROVE',
+      'APPRAISAL_TO_SIGN_OFF',
+    ]) {
+      await notify(db, { recipients: [hr.id], event, title: event });
+    }
+    const counts = (await as(hr).get('/api/notifications/unread-count')).body;
+    expect(counts).toMatchObject({
+      unread: 5,
+      hr: 1,
+      own: 0,
+      leave: 1,
+      inventory: 1,
+      float: 1,
+      recruitment: 1,
+      performance: 1,
+    });
+    const list = async (scope) =>
+      (await as(hr).get(`/api/notifications?scope=${scope}`)).body.items.map((n) => n.event);
+    expect(await list('hr')).toEqual(['LEAVE_AWAITING_HR']);
+    expect(await list('float')).toEqual(['FLOAT_LOW']);
+    expect(await list('own')).toEqual([]);
+    // Marking one application's notifications as read leaves the others alone.
+    await as(hr).post('/api/notifications/read-all?scope=inventory');
+    expect((await as(hr).get('/api/notifications/unread-count')).body).toMatchObject({
+      inventory: 0,
+      float: 1,
+      hr: 1,
     });
   });
 

@@ -26,14 +26,16 @@ export const notificationSettings = () => ({ ...settings });
  * @param {object} [n.email] { subject, heading, intro, rows, action, app }; when omitted the email
  *   repeats the title and text, in the layout of the event's application
  */
-// Which application's email layout an event uses when the caller gives no email of its own.
-const APP_BY_PREFIX = [
-  [/^FLOAT_/, 'float'],
-  [/^(REQUISITION|STOCK)_/, 'inventory'],
-  [/^(HIRING_REQUEST|VACANCY|APPLICATION|CANDIDATE|INTERVIEW)_/, 'recruitment'],
-  [/^(CYCLE|APPRAISAL|PROBATION|GOAL)_/, 'performance'],
-];
-export const appOfEvent = (event) => APP_BY_PREFIX.find(([re]) => re.test(event))?.[1] ?? 'leave';
+// Which application an event belongs to, by its prefix: the email layout it uses, and the
+// application whose Notifications page lists it (D154). Anything else is the leave system's.
+export const APP_PREFIXES = {
+  float: ['FLOAT_'],
+  inventory: ['REQUISITION_', 'STOCK_'],
+  recruitment: ['HIRING_REQUEST_', 'VACANCY_', 'APPLICATION_', 'CANDIDATE_', 'INTERVIEW_'],
+  performance: ['CYCLE_', 'APPRAISAL_', 'PROBATION_', 'GOAL_'],
+};
+const APP_BY_PREFIX = Object.entries(APP_PREFIXES).flatMap(([app, ps]) => ps.map((p) => [p, app]));
+export const appOfEvent = (event) => APP_BY_PREFIX.find(([p]) => event.startsWith(p))?.[1] ?? 'leave';
 
 export async function notify(
   trx,

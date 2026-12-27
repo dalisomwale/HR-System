@@ -17,6 +17,7 @@ const MODULES = {
       'vacancies/new': ['Open Vacancy'],
       candidates: ['Vacancies', '/recruitment/vacancies'],
       jobs: ['Open Positions'],
+      notifications: ['Notifications'],
       applications: ['My Applications'],
       interviews: ['My Interviews'],
       users: ['Users'],
@@ -29,6 +30,7 @@ const MODULES = {
     root: { label: 'Float System', to: '/float' },
     pages: {
       branch: ['Branch'],
+      notifications: ['Notifications'],
       record: ['Record A Transaction'],
       approvals: ['Approvals'],
       requisitions: ['Requisitions'],
@@ -48,6 +50,7 @@ const MODULES = {
     root: { label: 'Performance Management', to: '/performance' },
     pages: {
       mine: ['My Appraisals', '/performance/mine'],
+      notifications: ['Notifications'],
       team: ['My Team', '/performance/team'],
       appraisals: ['Appraisals', '/performance/team'],
       probation: ['Probation Reviews', '/performance/probation'],

@@ -15,7 +15,8 @@ import {
 
 /**
  * A person's notifications. Leave › My Leaves › Notifications shows their own (scope "own");
- * Leave › Department Manager › Notifications shows the ones about their team (scope "team", D147).
+ * Leave › Department Manager › Notifications shows the ones about their team (scope "team", D147);
+ * HR and each application have their own (scope "hr", "inventory", "float", ..., D154).
  */
 export default function NotificationsPage({ scope = 'own', title = 'Notifications' }) {
   const navigate = useNavigate();

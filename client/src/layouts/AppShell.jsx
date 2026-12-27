@@ -76,7 +76,16 @@ const MY_WORK = [
   { to: '/notifications', label: 'Notifications', icon: Bell, count: 'own' },
 ];
 /** Menu counts that are unread notifications (the others are work waiting). */
-const UNREAD_COUNTS = new Set(['unread', 'own', 'team']);
+const UNREAD_COUNTS = new Set([
+  'unread',
+  'own',
+  'team',
+  'hr',
+  'inventory',
+  'float',
+  'recruitment',
+  'performance',
+]);
 const MANAGER = [
   { to: '/team', label: 'Departmental Overview', icon: UsersRound, end: true },
   { to: '/team/members', label: 'Members', icon: Users, managersOnly: true },
@@ -89,6 +98,8 @@ const MANAGER = [
 const HR = [
   { to: '/hr', label: 'HR Overview', icon: LayoutGrid, end: true, perm: 'leave.overview' },
   { to: '/hr/approvals', label: 'HR Approvals', icon: ShieldCheck, perm: 'leave.approve_final' },
+  // Requests for HR's final approval and overdue requests, apart from their own leave (D154).
+  { to: '/hr/notifications', label: 'Notifications', icon: Bell, perm: 'leave.approve_final', count: 'hr' },
 ];
 // Leave settings (D136): kept apart from the HR work queues.
 const LEAVE_SETTINGS = [
@@ -453,7 +464,15 @@ function StockReportsNav({ limited, onNavigate }) {
 }
 
 /** The Inventory System menu (D105, D107), laid out as the inventory system's own. */
-function RequisitionsNav({ onNavigate }) {
+/** Each application's own Notifications item (D154). */
+const notificationsItem = (base, app) => ({
+  to: `${base}/notifications`,
+  label: 'Notifications',
+  icon: Bell,
+  count: app,
+});
+
+function RequisitionsNav({ counts: unread = {}, onNavigate }) {
   const rq = useRq();
   const a = rq.data;
   if (!a) return rq.isPending ? <p className="px-2.5 pt-3.5 text-xs text-muted">Loading</p> : null;
@@ -498,7 +517,11 @@ function RequisitionsNav({ onNavigate }) {
     <>
       <NavGroup
         title="Overview"
-        items={[{ to: '/inventory', label: 'Dashboard', icon: LayoutGrid, end: true }]}
+        items={[
+          { to: '/inventory', label: 'Dashboard', icon: LayoutGrid, end: true },
+          notificationsItem('/inventory', 'inventory'),
+        ]}
+        counts={unread}
         onNavigate={onNavigate}
       />
       <NavGroup title="Stock" items={stock} counts={{ waiting: a.waiting }} onNavigate={onNavigate} />
@@ -515,7 +538,7 @@ function RequisitionsNav({ onNavigate }) {
 }
 
 /** The Float system's menu (D126): AMS cash and float, by what each person does in it. */
-function FloatNav({ user, onNavigate }) {
+function FloatNav({ user, counts: unread = {}, onNavigate }) {
   const me = useFloat();
   const fl = me.data?.rights ?? {};
   const c = me.data?.counts ?? {};
@@ -533,6 +556,7 @@ function FloatNav({ user, onNavigate }) {
       ? [{ to: '/float/approvals', label: 'Approvals', icon: ScaleIcon, count: 'approvals' }]
       : []),
     { to: '/float/requisitions', label: 'Requisitions', icon: ClipboardList, count: 'requisitions' },
+    notificationsItem('/float', 'float'),
   ];
   const records = [
     ...(fl.viewAll || fl.record || fl.supervise
@@ -559,7 +583,12 @@ function FloatNav({ user, onNavigate }) {
     { to: '/float/phone-access', label: 'Phone Sign-in', icon: Smartphone, perm: 'float.admin' },
     { to: '/float/settings', label: 'Settings', icon: SlidersHorizontal, perm: 'float.admin' },
   ];
-  const counts = { approvals: c.approvals ?? 0, requisitions: c.requisitions ?? 0, days: c.daysToSign ?? 0 };
+  const counts = {
+    ...unread,
+    approvals: c.approvals ?? 0,
+    requisitions: c.requisitions ?? 0,
+    days: c.daysToSign ?? 0,
+  };
   return (
     <>
       <NavGroup title="Branches" items={branch} counts={counts} onNavigate={onNavigate} />
@@ -570,12 +599,13 @@ function FloatNav({ user, onNavigate }) {
 }
 
 /** Recruitment management's menu (D114): what each person does, from their role in it. */
-function RecruitmentNav({ user, onNavigate }) {
+function RecruitmentNav({ user, counts: unread = {}, onNavigate }) {
   const rc = useRc();
   const a = rc.data ?? {};
   const c = a.counts ?? {};
   const hiring = [
     { to: '/recruitment', label: 'Dashboard', icon: LayoutGrid, end: true },
+    notificationsItem('/recruitment', 'recruitment'),
     ...(a.raise || a.review || a.approve || a.requestsAll
       ? [
           {
@@ -609,7 +639,11 @@ function RecruitmentNav({ user, onNavigate }) {
     { to: '/recruitment/roles', label: 'Roles', icon: KeyRound, perm: 'recruitment.roles' },
     { to: '/recruitment/audit', label: 'Audit Trail', icon: History, perm: 'recruitment.audit' },
   ];
-  const counts = { requests: (c.toReview ?? 0) + (c.toApprove ?? 0), feedback: c.feedbackDue ?? 0 };
+  const counts = {
+    ...unread,
+    requests: (c.toReview ?? 0) + (c.toApprove ?? 0),
+    feedback: c.feedbackDue ?? 0,
+  };
   return (
     <>
       <NavGroup title="Hiring" items={hiring} counts={counts} onNavigate={onNavigate} />
@@ -620,12 +654,13 @@ function RecruitmentNav({ user, onNavigate }) {
 }
 
 /** Performance management's menu (D115). */
-function PerformanceNav({ user, onNavigate }) {
+function PerformanceNav({ user, counts: unread = {}, onNavigate }) {
   const pf = usePf();
   const a = pf.data ?? {};
   const c = a.counts ?? {};
   const work = [
     { to: '/performance', label: 'Dashboard', icon: LayoutGrid, end: true },
+    notificationsItem('/performance', 'performance'),
     { to: '/performance/mine', label: 'My Appraisals', icon: Target, count: 'mine' },
     ...(a.isManager || a.viewAll
       ? [
@@ -657,7 +692,12 @@ function PerformanceNav({ user, onNavigate }) {
     { to: '/performance/roles', label: 'Roles', icon: KeyRound, perm: 'performance.roles' },
     { to: '/performance/audit', label: 'Audit Trail', icon: History, perm: 'performance.audit' },
   ];
-  const counts = { mine: c.mine ?? 0, team: (c.team ?? 0) + (c.signoff ?? 0), probation: c.probation ?? 0 };
+  const counts = {
+    ...unread,
+    mine: c.mine ?? 0,
+    team: (c.team ?? 0) + (c.signoff ?? 0),
+    probation: c.probation ?? 0,
+  };
   return (
     <>
       <NavGroup title="Appraisals" items={work} counts={counts} onNavigate={onNavigate} />
@@ -686,6 +726,7 @@ function LeaveNav({ user, counts, onNavigate }) {
       <NavGroup
         title={can(user, 'leave.approve_final') ? 'Human Resource Dept' : 'Group'}
         items={hr}
+        counts={counts}
         onNavigate={onNavigate}
       />
       <NavGroup title="Settings" items={allowed(user, LEAVE_SETTINGS)} onNavigate={onNavigate} />
@@ -723,6 +764,11 @@ export default function AppShell() {
     unread: unread.data?.unread ?? 0,
     own: unread.data?.own ?? unread.data?.unread ?? 0,
     team: unread.data?.team ?? 0,
+    hr: unread.data?.hr ?? 0,
+    inventory: unread.data?.inventory ?? 0,
+    float: unread.data?.float ?? 0,
+    recruitment: unread.data?.recruitment ?? 0,
+    performance: unread.data?.performance ?? 0,
   };
 
   // While the menu is open on a phone or tablet the page behind it stays still; Escape closes it.
@@ -782,13 +828,13 @@ export default function AppShell() {
         All applications
       </Link>
       {inRequisitions ? (
-        <RequisitionsNav onNavigate={close} />
+        <RequisitionsNav counts={counts} onNavigate={close} />
       ) : inFloat ? (
-        <FloatNav user={user} onNavigate={close} />
+        <FloatNav user={user} counts={counts} onNavigate={close} />
       ) : inRecruitment ? (
-        <RecruitmentNav user={user} onNavigate={close} />
+        <RecruitmentNav user={user} counts={counts} onNavigate={close} />
       ) : inPerformance ? (
-        <PerformanceNav user={user} onNavigate={close} />
+        <PerformanceNav user={user} counts={counts} onNavigate={close} />
       ) : inPeople ? (
         <>
           <NavGroup

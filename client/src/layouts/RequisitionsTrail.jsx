@@ -10,6 +10,7 @@ const ROOT = { label: 'Inventory System', to: '/inventory' };
 const PAGES = {
   '/inventory': ['Dashboard'],
   '/inventory/requests': ['Requisitions'],
+  '/inventory/notifications': ['Notifications'],
   '/inventory/stock': ['Manage Stock'],
   '/inventory/receive': ['Receive Stock'],
   '/inventory/issue': ['Issue Stock'],
