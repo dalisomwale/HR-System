@@ -7,36 +7,26 @@
 const NAVY = '#25398d';
 // Which application the email is from; leave emails read as they always have.
 const APPS = {
-  leave: { name: 'Leave Management', open: 'Open in the leave system', sent: 'the Altus Group leave system' },
+  leave: { name: 'Leave Management', open: 'Open in the leave system' },
   inventory: {
     name: 'Inventory System',
     open: 'Open in the inventory system',
-    sent: 'the Altus Group inventory system',
   },
   recruitment: {
     name: 'Recruitment Management',
     open: 'Open in the recruitment system',
-    sent: 'the Altus Group recruitment system',
   },
   float: {
     name: 'Float System',
     open: 'Open in the float system',
-    sent: 'the Altus Group float system',
   },
   performance: {
     name: 'Performance Management',
     open: 'Open in the performance system',
-    sent: 'the Altus Group performance system',
   },
 };
-/** The end of each email subject, e.g. "- Altus Group Leave". */
-export const SUBJECT_SUFFIX = {
-  leave: 'Leave',
-  inventory: 'Inventory',
-  recruitment: 'Recruitment',
-  performance: 'Performance',
-  float: 'Float',
-};
+/** Who every email is from, and how its subject ends (D150). */
+export const SENDER_NAME = 'Altus Portal';
 
 const escape = (s) =>
   String(s ?? '')
@@ -68,7 +58,7 @@ export function renderEmail({ greetingName, heading, intro, rows = [], action, u
     ...(url ? ['', `${a.open}: ${url}`] : []),
     '',
     '--',
-    `Altus Group - ${a.name}`,
+    `${SENDER_NAME} - ${a.name}`,
     'This message was sent automatically. Do not reply to it.',
   ].join('\r\n');
 
@@ -84,7 +74,7 @@ export function renderEmail({ greetingName, heading, intro, rows = [], action, u
 <body style="margin:0;padding:0;background:#f5f6f8;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#1d2433">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f5f6f8"><tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border:1px solid #dce1e8;border-top:4px solid ${NAVY}">
-<tr><td style="padding:20px 24px 8px 24px;font-size:16px;font-weight:700;color:${NAVY}">Altus Group<span style="font-weight:400;color:#5b6475"> &middot; ${a.name}</span></td></tr>
+<tr><td style="padding:20px 24px 8px 24px;font-size:16px;font-weight:700;color:${NAVY}">${SENDER_NAME}<span style="font-weight:400;color:#5b6475"> &middot; ${a.name}</span></td></tr>
 <tr><td style="padding:8px 24px 0 24px"><h1 style="margin:0;font-size:19px;color:#1d2433">${escape(heading)}</h1></td></tr>
 <tr><td style="padding:12px 24px 0 24px">
 <p style="margin:0 0 12px 0">Dear ${escape(greetingName)},</p>
@@ -93,7 +83,7 @@ ${rowHtml ? `<table role="presentation" cellpadding="0" cellspacing="0" style="m
 ${action ? `<p style="margin:0 0 16px 0">${escape(action)}</p>` : ''}
 ${url ? `<p style="margin:0 0 20px 0"><a href="${escape(url)}" style="display:inline-block;background:${NAVY};color:#ffffff;text-decoration:none;padding:10px 18px;border-radius:4px;font-weight:600">${a.open}</a></p>` : ''}
 </td></tr>
-<tr><td style="padding:12px 24px 20px 24px;border-top:1px solid #dce1e8;font-size:12px;color:#5b6475">This message was sent automatically by ${a.sent}. Do not reply to it.</td></tr>
+<tr><td style="padding:12px 24px 20px 24px;border-top:1px solid #dce1e8;font-size:12px;color:#5b6475">This message was sent automatically by ${SENDER_NAME}. Do not reply to it.</td></tr>
 </table></td></tr></table></body></html>`;
 
   return { html, text };
@@ -109,7 +99,7 @@ export function buildMime({ from, to, subject, html, text }) {
   const encodedSubject = `=?UTF-8?B?${Buffer.from(subject.replace(/[\r\n]+/g, ' '), 'utf8').toString('base64')}?=`;
   const safeAddress = (a) => String(a).replace(/[\r\n<>,;"]/g, '');
   return [
-    `From: ${safeAddress(from)}`,
+    `From: "${SENDER_NAME}" <${safeAddress(from)}>`,
     `To: ${safeAddress(to)}`,
     `Subject: ${encodedSubject}`,
     'MIME-Version: 1.0',

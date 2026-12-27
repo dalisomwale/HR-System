@@ -1,4 +1,4 @@
-import { renderEmail, SUBJECT_SUFFIX } from './mail-template.js';
+import { renderEmail, SENDER_NAME } from './mail-template.js';
 import { ruleFor } from './catalog.js';
 
 /*
@@ -82,11 +82,7 @@ export async function notify(
         return {
           recipient_id: p.id,
           to_address: p.email,
-          subject:
-            `${email.subject ?? title} - Altus Group ${SUBJECT_SUFFIX[email.app] ?? SUBJECT_SUFFIX.leave}`.slice(
-              0,
-              255,
-            ),
+          subject: `${email.subject ?? title} - ${SENDER_NAME}`.slice(0, 255),
           body_html: html,
           body_text: text,
           event_type: event,

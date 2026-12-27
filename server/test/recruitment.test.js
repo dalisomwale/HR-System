@@ -127,7 +127,7 @@ describe('Recruitment: hiring requests (D114)', () => {
       const id = r.body.id;
       expect(await notes(ids.hr, 'HIRING_REQUEST_TO_REVIEW')).toHaveLength(1);
       const mail = await db('email_outbox').where({ recipient_id: ids.hr }).first();
-      expect(mail.subject).toMatch(/^Hiring request to check: HQ-\d{4}-000001 - Altus Group Recruitment$/);
+      expect(mail.subject).toMatch(/^Hiring request to check: HQ-\d{4}-000001 - Altus Portal$/);
 
       // The director cannot skip HR; HR forwards it.
       expect(

@@ -533,7 +533,7 @@ describe('Stock threshold alerts (D111)', () => {
       const mail = await db('email_outbox')
         .where({ recipient_id: ids.storekeeper, event_type: 'STOCK_LOW' })
         .first();
-      expect(mail.subject).toBe('HP 305A toner is running low - Altus Group Inventory');
+      expect(mail.subject).toBe('HP 305A toner is running low - Altus Portal');
       expect(mail.body_text).toMatch(/Inventory System/);
       expect(mail.body_text).toMatch(/Reorder Level: 3/);
       // 3 -> 2: still low, no second alert. People without a stock keeper's role are not told.

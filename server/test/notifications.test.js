@@ -345,7 +345,7 @@ describe('email outbox', () => {
     const [m] = await mails(mgr.id);
     expect(m).toMatchObject({
       event_type: 'FLOAT_CLOSE_REMINDER',
-      subject: 'Sign out at Kabwe - Altus Group Float',
+      subject: 'Sign out at Kabwe - Altus Portal',
     });
     expect(m.body_text).toContain('Kabwe closes at 17:00.');
     expect(m.body_html).toContain('Float');
@@ -435,7 +435,7 @@ describe('every stage of their leave (D113)', () => {
     expect(await remindBackToWork(db, '2027-03-06')).toBe(0);
     expect((await mails(emp.id)).at(-1)).toMatchObject({
       event_type: 'LEAVE_BACK_TO_WORK',
-      subject: 'You are due back at work on 8 Mar 2027 - Altus Group Leave',
+      subject: 'You are due back at work on 8 Mar 2027 - Altus Portal',
     });
   });
 });
@@ -530,6 +530,7 @@ describe('email content', () => {
       text,
     });
     expect(mime).not.toMatch(/^Bcc:/m);
+    expect(mime).toContain('From: "Altus Portal" <leave@example.test>');
     expect(mime).toContain('multipart/alternative');
     expect(mime).toContain('Content-Type: text/plain; charset=UTF-8');
     expect(mime).toContain('Content-Type: text/html; charset=UTF-8');
