@@ -8,7 +8,8 @@
  *   required  asks someone to act, so it is always sent in the system (only the email can be
  *             switched off): an approver's queue item, or an employee asked to answer
  *
- * Notifications not listed here (the inventory system's, the test email) are always sent.
+ * Notifications not listed here (the other applications', the test email) are always sent, and
+ * emailed (D149).
  */
 
 export const LEAVE_NOTIFICATION_GROUPS = [
@@ -157,14 +158,14 @@ export const LEAVE_NOTIFICATION_GROUPS = [
           'LEAVE_HR_RETURNED_FYI',
           'CHANGE_HR_APPROVED_FYI',
         ],
-        email: false,
+        email: true,
       },
       {
         key: 'team_starts',
         label: 'Team Member Going On Leave',
         description: 'The working day before someone in their team or department starts approved leave.',
         events: ['TEAM_LEAVE_STARTS'],
-        email: false,
+        email: true,
       },
       {
         key: 'delegation',

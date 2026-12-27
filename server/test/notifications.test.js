@@ -334,6 +334,23 @@ describe('email outbox', () => {
     expect((await mails(mgr.id))[0].status).toBe('ACCEPTED');
   });
 
+  it('emails every notification, repeating it when no email of its own is given (D149)', async () => {
+    await notify(db, {
+      recipients: [mgr.id],
+      event: 'FLOAT_CLOSE_REMINDER',
+      title: 'Sign out at Kabwe',
+      body: 'Kabwe closes at 17:00.',
+      link: '/float/branch',
+    });
+    const [m] = await mails(mgr.id);
+    expect(m).toMatchObject({
+      event_type: 'FLOAT_CLOSE_REMINDER',
+      subject: 'Sign out at Kabwe - Altus Group Float',
+    });
+    expect(m.body_text).toContain('Kabwe closes at 17:00.');
+    expect(m.body_html).toContain('Float');
+  });
+
   it('queues a test message to the administrator', async () => {
     await db('employees').where({ id: admin.id }).update({ email: 'ada@example.test' });
     const res = await as(admin).post('/api/admin/emails/test');
@@ -411,7 +428,7 @@ describe('every stage of their leave (D113)', () => {
     expect(starts.body).toContain('You are due back on 8 Mar 2027');
     // The manager is told in the system only, unless the System Admin turns the email on.
     expect((await notes(mgr.id)).some((n) => n.event_type === 'TEAM_LEAVE_STARTS')).toBe(true);
-    expect((await mails(mgr.id)).some((m) => m.event_type === 'TEAM_LEAVE_STARTS')).toBe(false);
+    expect((await mails(mgr.id)).some((m) => m.event_type === 'TEAM_LEAVE_STARTS')).toBe(true);
 
     expect(await remindBackToWork(db, '2027-03-04')).toBe(0);
     expect(await remindBackToWork(db, '2027-03-05')).toBe(1);
@@ -430,7 +447,7 @@ describe('choosing which notifications are sent (D113)', () => {
     expect(got.groups.map((g) => g.title)).toEqual(['Their own leave', 'Managers and delegates', 'HR']);
     const item = (key) => got.groups.flatMap((g) => g.items).find((i) => i.key === key);
     expect(item('leave_submitted')).toMatchObject({ inApp: true, email: true, required: false });
-    expect(item('team_final')).toMatchObject({ inApp: true, email: false });
+    expect(item('team_final')).toMatchObject({ inApp: true, email: true });
 
     const put = await as(admin).put('/api/admin/notifications', {
       items: [

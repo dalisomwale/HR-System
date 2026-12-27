@@ -23,10 +23,24 @@ export const notificationSettings = () => ({ ...settings });
  * @param {string} [n.body]  in-app text
  * @param {string} [n.link]  in-app path, e.g. /leave/requests/42
  * @param {string} [n.entityType] @param {number} [n.entityId]
- * @param {object} [n.email] { subject, heading, intro, rows, action, app } — omitted for in-app only;
- *   app is 'leave' (default) or 'inventory'
+ * @param {object} [n.email] { subject, heading, intro, rows, action, app }; when omitted the email
+ *   repeats the title and text, in the layout of the event's application
  */
-export async function notify(trx, { recipients, event, title, body, link, entityType, entityId, email }) {
+// Which application's email layout an event uses when the caller gives no email of its own.
+const APP_BY_PREFIX = [
+  [/^FLOAT_/, 'float'],
+  [/^(REQUISITION|STOCK)_/, 'inventory'],
+  [/^(HIRING_REQUEST|VACANCY|APPLICATION|CANDIDATE|INTERVIEW)_/, 'recruitment'],
+  [/^(CYCLE|APPRAISAL|PROBATION|GOAL)_/, 'performance'],
+];
+export const appOfEvent = (event) => APP_BY_PREFIX.find(([re]) => re.test(event))?.[1] ?? 'leave';
+
+export async function notify(
+  trx,
+  { recipients, event, title, body, link, entityType, entityId, email: given },
+) {
+  // Every notification is also emailed (D149); without an email of its own it repeats the notification.
+  const email = given ?? { app: appOfEvent(event), intro: body ?? '' };
   const ids = [...new Set(recipients.filter((x) => Number.isInteger(x)))];
   if (!ids.length) return { notified: 0, emailed: 0 };
   // Leave notifications the System Admin switched off are not sent (D113).
