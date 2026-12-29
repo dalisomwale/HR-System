@@ -64,6 +64,8 @@ const schema = z.object({
   SESSION_ABSOLUTE_HOURS: intWithDefault(10),
   // Sign-in attempts allowed per IP address per 15 minutes.
   SIGN_IN_RATE_LIMIT: intWithDefault(30),
+  // API calls allowed per signed-in person (or per address when not signed in) per 15 minutes.
+  API_RATE_LIMIT: intWithDefault(1000),
   COOKIE_SECURE: bool,
 
   ENTRA_TENANT_ID: optionalString,
@@ -192,6 +194,7 @@ export function buildConfig(env, { forTool = false } = {}) {
       migrationPassword: e.MIGRATION_DB_PASSWORD,
     }),
     signInRateLimit: e.SIGN_IN_RATE_LIMIT,
+    apiRateLimit: e.API_RATE_LIMIT,
     appBaseUrl: e.APP_BASE_URL,
     clientOrigin: e.CLIENT_ORIGIN,
     session: Object.freeze({

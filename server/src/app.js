@@ -5,7 +5,7 @@ import express from 'express';
 import helmet from 'helmet';
 import pinoHttp from 'pino-http';
 import session from 'express-session';
-import { rateLimit } from 'express-rate-limit';
+import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
 import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
 import { csrfProtection, loadCurrentUser, requireAuth } from './middleware/auth.js';
 import { KnexSessionStore } from './modules/auth/session-store.js';
@@ -29,6 +29,7 @@ import { recruitmentRoutes } from './modules/recruitment/recruitment.routes.js';
 import { performanceRoutes } from './modules/performance/performance.routes.js';
 import { floatGate, floatRoutes } from './modules/float/float.routes.js';
 import { idempotency } from './middleware/idempotency.js';
+import { AppError } from './utils/errors.js';
 import { REPO_ROOT } from './config/env.js';
 
 /**
@@ -111,11 +112,6 @@ export function createApp({ config, db, logger, entra = null, sessionStore }) {
   });
 
   app.use(
-    '/api',
-    rateLimit({ windowMs: 15 * 60 * 1000, limit: 1000, standardHeaders: 'draft-7', legacyHeaders: false }),
-  );
-
-  app.use(
     session({
       name: config.session.cookieName,
       secret: config.session.secret,
@@ -133,6 +129,22 @@ export function createApp({ config, db, logger, entra = null, sessionStore }) {
     }),
   );
   app.use(loadCurrentUser({ db, config }));
+
+  // API_RATE_LIMIT (1,000) calls per 15 minutes for each signed-in person; anyone not signed in is counted
+  // by address. Everyone in one office shares one public address, so counting by address alone
+  // ran out for the whole office at once (D156).
+  app.use(
+    '/api',
+    rateLimit({
+      windowMs: 15 * 60 * 1000,
+      limit: config.apiRateLimit,
+      standardHeaders: 'draft-7',
+      legacyHeaders: false,
+      keyGenerator: (req) => (req.user ? `user-${req.user.id}` : ipKeyGenerator(req.ip)),
+      handler: (req, res, next) =>
+        next(new AppError(429, 'RATE_LIMITED', 'Too many requests. Wait a few minutes and try again.')),
+    }),
+  );
 
   const deps = { db, config, logger, entra };
   app.use('/api/auth', authRoutes(deps));

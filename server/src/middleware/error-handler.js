@@ -34,6 +34,10 @@ export function errorHandler(err, req, res, _next) {
       .status(400)
       .json({ error: { code: 'BAD_REQUEST', message: 'Request body is not valid JSON.' } });
   }
+  // An address that can't be decoded (scanners send ones like /%c0): a bad request, not a fault.
+  if (err instanceof URIError) {
+    return res.status(400).json({ error: { code: 'BAD_REQUEST', message: 'The address is not valid.' } });
+  }
   if (err?.type === 'entity.too.large') {
     return res.status(413).json({ error: { code: 'PAYLOAD_TOO_LARGE', message: 'Request is too large.' } });
   }
