@@ -752,6 +752,8 @@ export default function AppShell() {
   const inFloat = pathname === '/float' || pathname.startsWith('/float/');
   const placeBase = pathname.match(/^\/people\/(companies|departments)\/\d+/)?.[0] ?? null;
   const [menuOpen, setMenuOpen] = useState(false);
+  // A new page closes the phone menu, however it was reached (a link, the phone's back button).
+  useEffect(() => setMenuOpen(false), [pathname]);
   // Unread notifications, refreshed every 30 seconds and when the window regains focus: all of
   // them, the person's own, and those about their team (D147).
   const unread = useQuery({

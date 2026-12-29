@@ -25,6 +25,18 @@ const ONE = { days: 'day', people: 'person' };
 const withUnit = (n, unit) => `${fmt(n)} ${n === 1 ? (ONE[unit] ?? unit) : unit}`;
 const fmt = (n) => (Number.isInteger(n) ? String(n) : n.toFixed(1).replace(/\.0$/, ''));
 
+/**
+ * Hover handlers that also work on phones (D155). A tap fires enter and leave together, so the
+ * tooltip would flash and vanish; on touch a tap shows it and a second tap on the same part hides it.
+ */
+function hoverable(setHover, key) {
+  return {
+    onPointerEnter: (e) => e.pointerType !== 'touch' && setHover(key),
+    onPointerLeave: (e) => e.pointerType !== 'touch' && setHover(null),
+    onPointerDown: (e) => e.pointerType === 'touch' && setHover((h) => (h === key ? null : key)),
+  };
+}
+
 function useWidth() {
   const ref = useRef(null);
   const [width, setWidth] = useState(0);
@@ -209,8 +221,7 @@ export function ColumnChart({
                   fill="transparent"
                   tabIndex={0}
                   aria-label={`${d.title}: ${series.map((s) => `${s.name} ${fmt(d[s.key] ?? 0)}`).join(', ')}`}
-                  onPointerEnter={() => setHover(i)}
-                  onPointerLeave={() => setHover(null)}
+                  {...hoverable(setHover, i)}
                   onFocus={() => setHover(i)}
                   onBlur={() => setHover(null)}
                   className="outline-none"
@@ -438,8 +449,7 @@ export function Donut({ segments, label, centre, centreLabel, size = 170, unit, 
               fill="none"
               stroke={s.color}
               strokeWidth={hover === s.key ? stroke + 4 : stroke}
-              onPointerEnter={() => setHover(s.key)}
-              onPointerLeave={() => setHover(null)}
+              {...hoverable(setHover, s.key)}
             >
               <title>{`${s.name}: ${fmt(s.value)} (${pctOf(s.key)}%)`}</title>
             </path>
@@ -454,12 +464,7 @@ export function Donut({ segments, label, centre, centreLabel, size = 170, unit, 
       </svg>
       <ul className="donut-legend">
         {segments.map((s) => (
-          <li
-            key={s.key}
-            className={hover === s.key ? 'bg-[#f5f6fa]' : ''}
-            onPointerEnter={() => setHover(s.key)}
-            onPointerLeave={() => setHover(null)}
-          >
+          <li key={s.key} className={hover === s.key ? 'bg-[#f5f6fa]' : ''} {...hoverable(setHover, s.key)}>
             <span
               className="swatch"
               style={{ background: s.color, outline: s.outline ? '1px solid #c7cfe8' : undefined }}

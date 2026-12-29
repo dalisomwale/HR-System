@@ -152,8 +152,9 @@
       line-height: 1.35;
       padding-top: 0.1rem;
     }
-    /* The first cell names the row: full width, no label. */
-    .rtable td:first-child {
+    /* The first cell names the row: full width, no label. tr > raises it above the
+       narrow-phone label padding further down (D155). */
+    .rtable tr > td:first-child {
       padding-left: 0.875rem !important;
       padding-bottom: 0.45rem !important;
       font-weight: 600;
@@ -629,6 +630,16 @@
       grid-template-columns: 1fr;
     }
   }
+  /* Phones (D155): iPhones zoom the page into any box typed in with text under 16px, and the
+     page stays zoomed afterwards, so every box to type in uses 16px there. */
+  @media (max-width: 767.98px) {
+    .field,
+    .combo-search input,
+    input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']),
+    textarea {
+      font-size: 16px;
+    }
+  }
   .form-group label {
     display: block;
     font-size: 0.84rem;
@@ -759,10 +770,11 @@
   .data-table tbody tr:hover {
     background: #fafafa;
   }
-  .data-table a {
+  /* Links in tables are blue; links styled as buttons keep their button colours (D155). */
+  .data-table a:not(.btn) {
     color: var(--color-brand);
   }
-  .data-table a:hover {
+  .data-table a:not(.btn):hover {
     text-decoration: underline;
   }
   .data-table .num {
@@ -1518,5 +1530,32 @@
     padding: 10px;
     font-size: 0.88rem;
     color: var(--color-muted);
+  }
+  /* Phones (D155): the list is a sheet near the top of the screen over a dimmed page, with
+     larger rows to tap, and stays open while the keyboard comes up. */
+  .combo-shade {
+    position: fixed;
+    inset: 0;
+    z-index: 299;
+    background: rgb(16 24 40 / 0.35);
+  }
+  .combo-pop.is-sheet {
+    top: max(12px, 8vh);
+    left: 12px;
+    right: 12px;
+    max-width: none;
+    border-radius: var(--radius-md);
+    box-shadow: 0 16px 40px rgb(16 24 40 / 0.25);
+  }
+  .combo-pop.is-sheet .combo-search {
+    padding: 10px 12px;
+  }
+  .combo-pop.is-sheet .combo-list {
+    max-height: min(60vh, 440px);
+    overscroll-behavior: contain;
+  }
+  .combo-pop.is-sheet .combo-opt {
+    padding: 11px 12px;
+    font-size: 1rem;
   }
 }

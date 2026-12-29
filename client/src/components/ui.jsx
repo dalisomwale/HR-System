@@ -148,6 +148,9 @@ export const Input = forwardRef(function Input({ invalid, className, ...props },
 
 // Lists longer than this get a search box at the top.
 const SEARCH_FROM = 6;
+// On phones the list opens as a sheet near the top of the screen (D155): the on-screen keyboard
+// scrolls and resizes the page, which would move a list hung under the button off its place.
+const SHEET_QUERY = '(max-width: 640px)';
 // Props that describe the control to people and screen readers belong on the visible button.
 const BUTTON_PROPS = ['aria-label', 'aria-describedby', 'aria-invalid', 'title', 'autoFocus'];
 
@@ -165,6 +168,7 @@ export const Select = forwardRef(function Select(
   const sel = useRef(null);
   const btn = useRef(null);
   const pop = useRef(null);
+  const shade = useRef(null);
   const search = useRef(null);
   const [label, setLabel] = useState('');
   const [open, setOpen] = useState(false);
@@ -172,6 +176,7 @@ export const Select = forwardRef(function Select(
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
   const [place, setPlace] = useState(null);
+  const [sheet, setSheet] = useState(false);
   const [missing, setMissing] = useState(false);
   const listId = useId();
   const buttonProps = {};
@@ -221,11 +226,20 @@ export const Select = forwardRef(function Select(
     }));
     const r = btn.current.getBoundingClientRect();
     const below = window.innerHeight - r.bottom;
-    setPlace({
-      left: r.left,
-      width: Math.max(r.width, 220),
-      ...(below < 300 && r.top > below ? { bottom: window.innerHeight - r.top + 4 } : { top: r.bottom + 4 }),
-    });
+    const asSheet = window.matchMedia?.(SHEET_QUERY).matches ?? false;
+    const width = Math.min(Math.max(r.width, 220), window.innerWidth - 16);
+    setSheet(asSheet);
+    setPlace(
+      asSheet
+        ? null
+        : {
+            left: Math.max(8, Math.min(r.left, window.innerWidth - width - 8)),
+            width,
+            ...(below < 300 && r.top > below
+              ? { bottom: window.innerHeight - r.top + 4 }
+              : { top: r.bottom + 4 }),
+          },
+    );
     setOpts(all);
     setQuery('');
     setActive(
@@ -261,27 +275,38 @@ export const Select = forwardRef(function Select(
     : opts;
   const searchable = opts.length > SEARCH_FROM;
 
-  // Close when clicking elsewhere, or when the page scrolls or resizes under the list.
+  // Close when clicking elsewhere, or when the page scrolls or its width changes under the list.
+  // The phone sheet stays put, so it ignores both: the keyboard opening fires them.
   useEffect(() => {
     if (!open) return undefined;
     const away = (e) => {
+      if (shade.current?.contains(e.target)) return; // the sheet's backdrop closes on its own click
       if (!pop.current?.contains(e.target) && !btn.current?.contains(e.target)) close(false);
     };
     const shut = (e) => {
       if (!pop.current?.contains(e.target)) close(false);
     };
+    let width = window.innerWidth;
+    const resized = () => {
+      if (window.innerWidth !== width) close(false);
+      width = window.innerWidth;
+    };
     document.addEventListener('mousedown', away);
-    window.addEventListener('scroll', shut, true);
-    window.addEventListener('resize', shut);
+    if (!sheet) {
+      window.addEventListener('scroll', shut, true);
+      window.addEventListener('resize', resized);
+    }
     return () => {
       document.removeEventListener('mousedown', away);
       window.removeEventListener('scroll', shut, true);
-      window.removeEventListener('resize', shut);
+      window.removeEventListener('resize', resized);
     };
-  }, [open]);
+  }, [open, sheet]);
+  // Put the focus in the search box, except on phones, where that would cover half the list
+  // with the keyboard before the person has looked at it; they tap the box to search.
   useEffect(() => {
-    if (open) (searchable ? search.current : pop.current)?.focus();
-  }, [open, searchable]);
+    if (open) (searchable && !sheet ? search.current : pop.current)?.focus({ preventScroll: true });
+  }, [open, searchable, sheet]);
   useEffect(() => {
     pop.current?.querySelector('[data-active="true"]')?.scrollIntoView({ block: 'nearest' });
   }, [active, open]);
@@ -341,11 +366,20 @@ export const Select = forwardRef(function Select(
         <span className="combo-label">{label || '\u00a0'}</span>
         <ChevronDown className="combo-caret" aria-hidden />
       </button>
+      {open && sheet && (
+        <div
+          ref={shade}
+          className="combo-shade"
+          aria-hidden="true"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => close(false)}
+        />
+      )}
       {open && (
         <div
           ref={pop}
-          className="combo-pop"
-          style={place}
+          className={cx('combo-pop', sheet && 'is-sheet')}
+          style={place ?? undefined}
           tabIndex={-1}
           onKeyDown={searchable ? undefined : keys}
         >
@@ -490,6 +524,15 @@ export function PeriodFilter({ value, onChange }) {
     onChange(k);
     ref.current?.removeAttribute('open');
   };
+  // A tap or click anywhere else closes the menu (on phones it covers the table under it).
+  useEffect(() => {
+    const away = (e) => {
+      const d = ref.current;
+      if (d?.open && !d.contains(e.target)) d.removeAttribute('open');
+    };
+    document.addEventListener('pointerdown', away);
+    return () => document.removeEventListener('pointerdown', away);
+  }, []);
   return (
     <details ref={ref} className="period-filter">
       <summary
