@@ -291,6 +291,70 @@ describe('companies in the group', () => {
     expect(res.body.utilisation.companies).toEqual([
       expect.objectContaining({ company: 'Altus Financial Services Limited', headcount: 2 }),
     ]);
+    expect(res.body.companyCards).toEqual([]);
+  });
+
+  it('shows one card per company on the group overview (D157)', async () => {
+    await approved(emp.id, '2027-03-01', '2027-03-05', weekdays('2027-03-01', 5));
+    const res = await as(hr).get('/api/dashboard/hr');
+    expect(res.status).toBe(200);
+    expect(res.body.companyCards).toEqual([
+      {
+        id: company,
+        name: 'Altus Financial Services Limited',
+        staff: 2,
+        waitingForHr: 0,
+        withManagers: 0,
+        overdue: 0,
+        onLeaveToday: 0,
+      },
+    ]);
+  });
+});
+
+describe('HR members (D157)', () => {
+  it('lists the companies and members for HR only', async () => {
+    expect((await as(emp).get('/api/dashboard/hr/companies')).status).toBe(403);
+    expect((await as(mgr).get('/api/dashboard/hr/members')).status).toBe(403);
+    expect((await as(emp).get(`/api/dashboard/hr/members/${mgr.id}`)).status).toBe(403);
+
+    const cos = await as(hr).get('/api/dashboard/hr/companies');
+    expect(cos.status).toBe(200);
+    expect(cos.body.items).toEqual([{ id: company, name: 'Altus Financial Services Limited' }]);
+
+    const all = await as(hr).get('/api/dashboard/hr/members');
+    expect(all.status).toBe(200);
+    expect(all.body.members.map((m) => m.id).sort()).toEqual(
+      [hr.id, mgr.id, emp.id, outsider.id].sort((a, b) => a - b),
+    );
+    expect(all.body.summary.members).toBe(4);
+    expect(all.body.departments).toEqual([{ id: dept, name: 'Credit', companyId: company }]);
+
+    const credit = await as(hr).get(`/api/dashboard/hr/members?companyId=${company}&departmentId=${dept}`);
+    expect(credit.body.members.map((m) => m.name)).toEqual([
+      expect.stringMatching(/^Ezra /),
+      expect.stringMatching(/^Mona /),
+    ]);
+    expect(credit.body.members[0]).toMatchObject({
+      company: 'Altus Financial Services Limited',
+      department: 'Credit',
+    });
+  });
+
+  it("shows one member's balances and requests for the year", async () => {
+    await approved(emp.id, '2027-03-01', '2027-03-05', weekdays('2027-03-01', 5));
+    const res = await as(hr).get(`/api/dashboard/hr/members/${emp.id}?year=2027`);
+    expect(res.status).toBe(200);
+    expect(res.body.employee).toMatchObject({
+      id: emp.id,
+      company: 'Altus Financial Services Limited',
+      department: 'Credit',
+    });
+    expect(res.body.year).toBe(2027);
+    expect(Array.isArray(res.body.balances)).toBe(true);
+    expect(res.body.requests).toHaveLength(1);
+    expect((await as(hr).get('/api/dashboard/hr/members/999999')).status).toBe(404);
+    expect((await as(hr).get('/api/dashboard/hr/members/abc')).status).toBe(404);
   });
 });
 

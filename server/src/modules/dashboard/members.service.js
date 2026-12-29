@@ -160,21 +160,19 @@ export async function managerMembers(db, managerId, narrow = () => {}) {
   return { department, people };
 }
 
+/** Counts for the members pages' filter boxes. */
+export const memberSummary = (members) => ({
+  members: members.length,
+  onLeaveToday: members.filter((m) => m.today.onLeave).length,
+  atWorkToday: members.filter((m) => !m.today.onLeave).length,
+  leaveNext30Days: members.filter((m) => m.leaveSoon).length,
+});
+
 /** The Department members page for a manager. */
 export async function departmentMembers(db, user) {
   const { department, people } = await managerMembers(db, user.id);
   const { year, members } = await describeMembers(db, people, user.id);
-  return {
-    department: department?.name ?? null,
-    year,
-    summary: {
-      members: members.length,
-      onLeaveToday: members.filter((m) => m.today.onLeave).length,
-      atWorkToday: members.filter((m) => !m.today.onLeave).length,
-      leaveNext30Days: members.filter((m) => m.leaveSoon).length,
-    },
-    members,
-  };
+  return { department: department?.name ?? null, year, summary: memberSummary(members), members };
 }
 
 /** People for the report when the viewer sees the whole Altus Group. */

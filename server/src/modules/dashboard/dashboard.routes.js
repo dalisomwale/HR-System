@@ -1,14 +1,14 @@
 import { Router } from 'express';
 import { can, requirePerm } from '../../middleware/auth.js';
 import { asyncHandler } from '../../utils/validation.js';
-import { forbidden } from '../../utils/errors.js';
+import { forbidden, notFound } from '../../utils/errors.js';
 import { todayInLusaka } from '../../utils/dates.js';
 import { addDays, eachDate } from '../leave/calendar.js';
 import { workingCalendar, stageSince } from '../leave/working-days.js';
 import { employeeBalances, PENDING_STATES } from '../leave/balance.service.js';
 import { getSetting } from '../leave/policy.service.js';
-import { hrQueue, managerQueue } from '../leave/queries.service.js';
-import { departmentMembers } from './members.service.js';
+import { hrQueue, managerQueue, myRequests } from '../leave/queries.service.js';
+import { departmentMembers, describeMembers, groupPeople, memberSummary } from './members.service.js';
 import {
   daysByType,
   monthlyByType,
@@ -51,6 +51,7 @@ function requestsQuery(db) {
       'e.first_name',
       'e.last_name',
       'e.employee_number',
+      'e.company_id',
       'd.name as dept_name',
       'co.name as company_name',
       't.name as type_name',
@@ -72,6 +73,7 @@ function item(r) {
       firstName: r.first_name,
       lastName: r.last_name,
       company: r.company_name ?? null,
+      companyId: r.company_id ?? null,
       department: r.dept_name ?? null,
     },
     leaveType: r.type_name,
@@ -399,6 +401,86 @@ export function dashboardRoutes({ db }) {
   );
 
   // ---------------------------------------------------------------------------------------
+  // The companies listed under HR Overview in the menu (D157).
+  router.get(
+    '/hr/companies',
+    requirePerm('leave.overview'),
+    asyncHandler(async (req, res) => {
+      res.json({
+        items: await db('companies').where({ is_active: true }).orderBy('name').select('id', 'name'),
+      });
+    }),
+  );
+
+  // HR › Members (D157): everyone's leave position across the group, by company and department.
+  // Like the manager's Members page (D49), leave is shown by dates; the type is on each request.
+  router.get(
+    '/hr/members',
+    requirePerm('leave.overview'),
+    asyncHandler(async (req, res) => {
+      const companyId = Number(req.query.companyId) || null;
+      const departmentId = Number(req.query.departmentId) || null;
+      const people = await groupPeople(db, (q) => {
+        if (companyId) q.where('e.company_id', companyId);
+        if (departmentId) q.where('e.department_id', departmentId);
+      });
+      const { year, members } = await describeMembers(db, people, req.user.id);
+      res.json({
+        year,
+        companyId,
+        departmentId,
+        summary: memberSummary(members),
+        members,
+        companies: await db('companies').where({ is_active: true }).orderBy('name').select('id', 'name'),
+        departments: await db('departments')
+          .where({ is_active: true })
+          .orderBy('name')
+          .select('id', 'name', 'company_id as companyId'),
+      });
+    }),
+  );
+
+  // One member's leave for the year: balances and requests (D157).
+  router.get(
+    '/hr/members/:id',
+    requirePerm('leave.overview'),
+    asyncHandler(async (req, res) => {
+      const id = Number(req.params.id);
+      const e = Number.isInteger(id)
+        ? await db('employees as e')
+            .leftJoin('companies as co', 'co.id', 'e.company_id')
+            .leftJoin('departments as d', 'd.id', 'e.department_id')
+            .where('e.id', id)
+            .first(
+              'e.id',
+              'e.first_name',
+              'e.last_name',
+              'e.employee_number',
+              'e.job_title',
+              'co.name as company',
+              'd.name as department',
+            )
+        : null;
+      if (!e) throw notFound('Employee not found.');
+      const thisYear = Number(todayInLusaka().slice(0, 4));
+      const year = Number(req.query.year) || thisYear;
+      res.json({
+        employee: {
+          id: e.id,
+          name: name(e.first_name, e.last_name),
+          employeeNumber: e.employee_number,
+          jobTitle: e.job_title,
+          company: e.company,
+          department: e.department,
+        },
+        year,
+        balances: await employeeBalances(db, e.id, year),
+        requests: await myRequests(db, e.id, { year }),
+      });
+    }),
+  );
+
+  // ---------------------------------------------------------------------------------------
   router.get(
     '/hr',
     requirePerm('leave.overview'),
@@ -521,6 +603,19 @@ export function dashboardRoutes({ db }) {
         perPerson: perPerson(c.annualDaysApproved, c.headcount),
       }));
       const companies = await db('companies').where({ is_active: true }).orderBy('name').select('id', 'name');
+      // One card per company on the group overview (D157): where each one's leave stands today.
+      const inCo = (rows, id) => rows.filter((r) => r.employee.companyId === id);
+      const companyCards = companyId
+        ? []
+        : companies.map((c) => ({
+            id: c.id,
+            name: c.name,
+            staff: heads.filter((h) => h.company_id === c.id).reduce((n, h) => n + Number(h.n), 0),
+            waitingForHr: inCo(hrAged, c.id).length,
+            withManagers: inCo(mgrAged, c.id).length,
+            overdue: inCo([...hrAged, ...mgrAged], c.id).filter((r) => r.overdue).length,
+            onLeaveToday: inCo(onLeave.map(item), c.id).length,
+          }));
 
       // Carry-forward still unused before this year's expiry date.
       let carryForward = { expiry: null, items: [] };
@@ -599,6 +694,7 @@ export function dashboardRoutes({ db }) {
         onLeave: onLeave.map((r) => item(r)),
         companies,
         companyId,
+        companyCards,
         utilisation: { year, rows: utilisation, companies: companySummary },
         carryForward,
       });

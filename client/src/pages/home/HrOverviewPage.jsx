@@ -1,4 +1,4 @@
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../lib/api.js';
 import { can, useMe } from '../../lib/auth.jsx';
@@ -20,6 +20,7 @@ export default function HrOverviewPage() {
     <div className="stack">
       <PageHeader
         title={can(me, 'leave.approve_final') ? 'HR Overview' : 'Group Overview'}
+        description={companies.find((c) => String(c.id) === companyId)?.name}
         actions={
           companies.length > 0 && (
             <Select
@@ -63,6 +64,12 @@ function Body({ d }) {
         <Stat label="Overdue" value={ex.overdue} tone="danger" />
         <Stat label="On Leave Today" value={d.onLeave.length} />
       </Stats>
+
+      {d.companyCards?.length > 0 && (
+        <Section title="Companies">
+          <CompanyCards items={d.companyCards} />
+        </Section>
+      )}
 
       <div className="grid-2">
         <Section title={`Requests For ${d.charts.year}`} description="Where each request stands now">
@@ -176,5 +183,47 @@ function Body({ d }) {
         )}
       </Section>
     </>
+  );
+}
+
+/** One card per company on the group overview (D157); each opens that company's overview. */
+function CompanyCards({ items }) {
+  return (
+    <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      {items.map((c) => (
+        <li key={c.id}>
+          <Link
+            to={`/hr?companyId=${c.id}`}
+            className="block h-full rounded-md border border-rule bg-white px-4 py-3 shadow-card hover:border-brand"
+          >
+            <span className="block font-semibold text-ink">{c.name}</span>
+            <span className="block text-xs text-muted">
+              {c.staff} {c.staff === 1 ? 'person' : 'people'}
+            </span>
+            <span className="mt-2.5 grid grid-cols-3 gap-2">
+              <Figure value={c.waitingForHr} label="Waiting For HR" strong />
+              <Figure value={c.withManagers} label="With Managers" />
+              <Figure value={c.onLeaveToday} label="On Leave Today" />
+            </span>
+            {c.overdue > 0 && (
+              <span className="mt-2 block text-xs font-medium text-danger">{c.overdue} overdue</span>
+            )}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Figure({ value, label, strong = false }) {
+  return (
+    <span className="block">
+      <span
+        className={`block font-head text-xl font-bold tabular-nums ${strong && value > 0 ? 'text-brand' : 'text-ink'}`}
+      >
+        {value}
+      </span>
+      <span className="block text-[0.72rem] leading-tight text-muted">{label}</span>
+    </span>
   );
 }

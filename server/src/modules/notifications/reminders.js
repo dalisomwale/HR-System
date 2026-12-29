@@ -258,7 +258,7 @@ const notSent = (db, event) => (q) =>
   q
     .select(db.raw(1))
     .from('notifications as n')
-    .where('n.event_type', event)
+    .whereIn('n.event_type', [].concat(event))
     .andWhere('n.entity_type', 'leave_request')
     .whereRaw('n.entity_id = r.id');
 
@@ -397,7 +397,7 @@ export async function remindUndecidedBeforeStart(db, today = todayInLusaka()) {
     .whereIn('r.status', ['PENDING_MANAGER_APPROVAL', 'PENDING_HR_APPROVAL'])
     .where('r.start_date', '>=', today)
     .where('r.start_date', '<=', target)
-    .whereNotExists(notSent(db, 'LEAVE_UNDECIDED_SOON'));
+    .whereNotExists(notSent(db, ['LEAVE_UNDECIDED_SOON', 'LEAVE_UNDECIDED_SOON_HR']));
   for (const r of rows) {
     const atManager = r.status === 'PENDING_MANAGER_APPROVAL';
     const who = `${r.first_name} ${r.last_name}`;
@@ -408,7 +408,8 @@ export async function remindUndecidedBeforeStart(db, today = todayInLusaka()) {
           ? await teamApprovers(trx, r.assigned_manager_id, r.employee_id)
           : await hrOfficers(trx, [r.employee_id])
         ).filter((id) => id !== r.employee_id),
-        event: 'LEAVE_UNDECIDED_SOON',
+        // HR's copy has its own type, so it is listed under Human Resource Dept (D157).
+        event: atManager ? 'LEAVE_UNDECIDED_SOON' : 'LEAVE_UNDECIDED_SOON_HR',
         title: `Not yet decided, starts ${starts}: ${who}`,
         body: `${r.reference}: ${datesOf(r)} is still waiting for ${atManager ? 'your decision' : 'HR'}.`,
         link: `/leave/requests/${r.id}`,

@@ -96,7 +96,10 @@ const MANAGER = [
 ];
 // HR: each item shows when the person's Leave management role includes it (D108).
 const HR = [
-  { to: '/hr', label: 'HR Overview', icon: LayoutGrid, end: true, perm: 'leave.overview' },
+  // The overview opens to each company's own (D157).
+  { to: '/hr', label: 'HR Overview', icon: LayoutGrid, end: true, perm: 'leave.overview', companies: true },
+  // Everyone's leave across the group, by company and department (D157).
+  { to: '/hr/members', label: 'Members', icon: Users, perm: 'leave.overview' },
   { to: '/hr/approvals', label: 'HR Approvals', icon: ShieldCheck, perm: 'leave.approve_final' },
   // Requests for HR's final approval and overdue requests, apart from their own leave (D154).
   { to: '/hr/notifications', label: 'Notifications', icon: Bell, perm: 'leave.approve_final', count: 'hr' },
@@ -381,26 +384,93 @@ function NavItems({ items, onNavigate, counts = {} }) {
   return (
     <>
       <ul>
-        {items.map(({ to, label, icon: Icon, end, count, except }) => (
+        {items.map(({ to, label, icon: Icon, end, count, except, sub }) => (
           <li key={to}>
-            <NavLink
-              to={to}
-              end={end}
-              onClick={onNavigate}
-              className={({ isActive }) => navLinkClass({ isActive: isActive && pathname !== except })}
-            >
-              <Icon aria-hidden />
-              {label}
-              {count && counts[count] > 0 && (
-                <span className="ml-auto min-w-5 rounded-full bg-danger px-1.5 text-center text-[0.7rem] leading-5 font-semibold text-white">
-                  {counts[count] > 99 ? '99+' : counts[count]}
-                  <span className="sr-only">{UNREAD_COUNTS.has(count) ? ' unread' : ' waiting'}</span>
-                </span>
-              )}
-            </NavLink>
+            {sub ? (
+              <ExpandItem item={{ to, label, icon: Icon, sub }} onNavigate={onNavigate} />
+            ) : (
+              <NavLink
+                to={to}
+                end={end}
+                onClick={onNavigate}
+                className={({ isActive }) => navLinkClass({ isActive: isActive && pathname !== except })}
+              >
+                <Icon aria-hidden />
+                {label}
+                {count && counts[count] > 0 && (
+                  <span className="ml-auto min-w-5 rounded-full bg-danger px-1.5 text-center text-[0.7rem] leading-5 font-semibold text-white">
+                    {counts[count] > 99 ? '99+' : counts[count]}
+                    <span className="sr-only">{UNREAD_COUNTS.has(count) ? ' unread' : ' waiting'}</span>
+                  </span>
+                )}
+              </NavLink>
+            )}
           </li>
         ))}
       </ul>
+    </>
+  );
+}
+
+/**
+ * A menu item that opens to a list under it, e.g. HR Overview and each company (D157). `sub`
+ * items are full addresses with their query; the one open now is lit up instead of the parent.
+ */
+function ExpandItem({ item, onNavigate }) {
+  const { pathname, search } = useLocation();
+  const here = pathname === item.to;
+  const current = here ? `${pathname}${search}` : null;
+  const [open, setOpen] = useState(here);
+  useEffect(() => {
+    if (here) setOpen(true);
+  }, [here]);
+  const subOn = item.sub.some((x) => x.to === current);
+  const listId = `${item.to.replace(/\W/g, '-')}-sub`;
+  const Icon = item.icon;
+  return (
+    <>
+      <div className="flex items-stretch">
+        <NavLink
+          to={item.to}
+          end
+          onClick={onNavigate}
+          className={({ isActive }) => `${navLinkClass({ isActive: isActive && !subOn })} flex-1`}
+        >
+          <Icon aria-hidden />
+          {item.label}
+        </NavLink>
+        {item.sub.length > 0 && (
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={listId}
+            aria-label={open ? `Hide ${item.label} list` : `Show ${item.label} list`}
+            onClick={() => setOpen((o) => !o)}
+            className={TOGGLE}
+          >
+            <ChevronDown
+              className={`size-3.5 transition-transform ${open ? 'rotate-180' : ''}`}
+              aria-hidden
+            />
+          </button>
+        )}
+      </div>
+      {open && item.sub.length > 0 && (
+        <ul id={listId} className={SUB_LIST}>
+          {item.sub.map((x) => (
+            <li key={x.to}>
+              <Link
+                to={x.to}
+                onClick={onNavigate}
+                aria-current={x.to === current ? 'page' : undefined}
+                className={subLinkClass(x.to === current)}
+              >
+                {x.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
     </>
   );
 }
@@ -709,9 +779,21 @@ function PerformanceNav({ user, counts: unread = {}, onNavigate }) {
 
 /** The leave system's menu: what each person does, from their role in it (D108). */
 function LeaveNav({ user, counts, onNavigate }) {
-  const hr = allowed(user, HR).map((i) =>
-    i.to === '/hr' && !can(user, 'leave.approve_final') ? { ...i, label: 'Group Overview' } : i,
-  );
+  // The companies under HR Overview (D157).
+  const companies = useQuery({
+    queryKey: ['hr-companies'],
+    queryFn: () => api.get('/api/dashboard/hr/companies'),
+    enabled: can(user, 'leave.overview'),
+    staleTime: 5 * 60_000,
+  });
+  const hr = allowed(user, HR).map((i) => {
+    if (i.to !== '/hr') return i;
+    return {
+      ...i,
+      label: can(user, 'leave.approve_final') ? i.label : 'Group Overview',
+      sub: (companies.data?.items ?? []).map((c) => ({ to: `/hr?companyId=${c.id}`, label: c.name })),
+    };
+  });
   return (
     <>
       <NavGroup title="My Leaves" items={MY_WORK} counts={counts} onNavigate={onNavigate} />

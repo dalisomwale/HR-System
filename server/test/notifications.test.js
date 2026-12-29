@@ -288,6 +288,22 @@ describe('team notifications apart from their own (D147)', () => {
     });
   });
 
+  it('lists HR’s own undecided and withdrawn alerts under HR, not with a manager’s (D157)', async () => {
+    const r = await submitAnnual();
+    await as(mgr).post(`/api/approvals/requests/${r.id}/manager`, { action: 'APPROVE' });
+    // At HR: the day before it starts HR is chased, and the withdrawal is told to HR.
+    expect(await remindUndecidedBeforeStart(db, '2027-02-26')).toBe(1);
+    expect(await remindUndecidedBeforeStart(db, '2027-02-27')).toBe(0); // only once
+    expect((await as(emp).post(`/api/leave/requests/${r.id}/withdraw`)).body.status).toBe('WITHDRAWN');
+    const list = async (scope) =>
+      (await as(hr).get(`/api/notifications?scope=${scope}`)).body.items.map((n) => n.event);
+    expect(await list('hr')).toEqual(['LEAVE_WITHDRAWN_HR', 'LEAVE_UNDECIDED_SOON_HR', 'LEAVE_AWAITING_HR']);
+    expect(await list('own')).toEqual([]);
+    expect((await as(hr).get('/api/notifications/unread-count')).body).toMatchObject({ hr: 3, own: 0 });
+    // The manager, no longer involved, is not told.
+    expect((await notes(mgr.id)).map((n) => n.event_type)).not.toContain('LEAVE_UNDECIDED_SOON');
+  });
+
   it('tells the department’s managers as well as the line manager', async () => {
     const [deptId] = await db('departments').insert({ code: 'OPS', name: 'Operations' });
     await db('employees').where({ id: emp.id }).update({ department_id: deptId });

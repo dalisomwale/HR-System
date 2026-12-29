@@ -31,6 +31,7 @@ import HomePage from './pages/home/HomePage.jsx';
 import TeamPage from './pages/home/TeamPage.jsx';
 import MembersPage from './pages/home/MembersPage.jsx';
 import HrOverviewPage from './pages/home/HrOverviewPage.jsx';
+import HrMembersPage, { HrMemberLeavePage } from './pages/home/HrMembersPage.jsx';
 import { DelegationsPage, AdminDelegationsPage } from './pages/delegations/DelegationsPage.jsx';
 import NotificationsPage from './pages/notifications/NotificationsPage.jsx';
 import EmailsPage from './pages/admin/EmailsPage.jsx';
@@ -218,6 +219,8 @@ createRoot(document.getElementById('root')).render(
               element={<NotificationsPage scope="team" title="Department Notifications" />}
             />
             <Route path="hr" element={need('leave.overview', <HrOverviewPage />)} />
+            <Route path="hr/members" element={need('leave.overview', <HrMembersPage />)} />
+            <Route path="hr/members/:id" element={need('leave.overview', <HrMemberLeavePage />)} />
             <Route
               path="hr/notifications"
               element={need('leave.approve_final', <NotificationsPage scope="hr" title="HR Notifications" />)}

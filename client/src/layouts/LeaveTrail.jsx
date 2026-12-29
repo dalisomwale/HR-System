@@ -20,6 +20,7 @@ const PAGES = {
   '/team/members': 'Members',
   '/team/notifications': 'Department Notifications',
   '/hr/notifications': 'HR Notifications',
+  '/hr/members': 'Members',
   '/approvals': 'Approvals',
   '/delegation': 'Delegation',
   '/hr/approvals': 'HR Approvals',
@@ -42,6 +43,7 @@ export default function LeaveTrail() {
   const { data: me } = useMe();
   const requestId = pathname.match(/^\/leave\/requests\/(\d+)/)?.[1];
   const leaveTypeId = pathname.match(/^\/admin\/leave-types\/(\d+)/)?.[1];
+  const memberId = pathname.match(/^\/hr\/members\/(\d+)/)?.[1];
   const request = useQuery({
     queryKey: ['leave-request', requestId],
     queryFn: () => api.get(`/api/leave/requests/${requestId}`),
@@ -52,6 +54,12 @@ export default function LeaveTrail() {
     queryFn: () => api.get(`/api/admin/leave-types/${leaveTypeId}`),
     enabled: !!leaveTypeId,
   });
+  // The member's page has already loaded this year's view; the name comes from it.
+  const member = useQuery({
+    queryKey: ['hr-member', memberId, new Date().getFullYear()],
+    queryFn: () => api.get(`/api/dashboard/hr/members/${memberId}`),
+    enabled: !!memberId,
+  });
   const reports = useQuery({
     queryKey: ['reports', '/api/reports'],
     queryFn: () => api.get('/api/reports'),
@@ -61,6 +69,8 @@ export default function LeaveTrail() {
   const trail = [ROOT];
   if (pathname === '/hr') {
     trail.push({ label: can(me, 'leave.approve_final') ? 'HR Overview' : 'Group Overview' });
+  } else if (memberId) {
+    trail.push({ label: 'Members', to: '/hr/members' }, { label: member.data?.employee.name ?? '…' });
   } else if (requestId) {
     // A request sits under the place it is usually reached from: your own leave, or the
     // approvals of whoever is looking at it.

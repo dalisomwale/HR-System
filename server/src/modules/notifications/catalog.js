@@ -136,8 +136,7 @@ export const LEAVE_NOTIFICATION_GROUPS = [
       {
         key: 'undecided_soon',
         label: 'Undecided Leave About To Start',
-        description:
-          'Leave starts the next working day and is still waiting for a decision (sent to HR when it is at the HR stage).',
+        description: 'Leave starts the next working day and is still waiting for their decision.',
         events: ['LEAVE_UNDECIDED_SOON'],
         email: true,
       },
@@ -196,6 +195,21 @@ export const LEAVE_NOTIFICATION_GROUPS = [
         description:
           'A request was not decided within the working days set in Workflow Settings (also sent to the manager and their manager).',
         events: ['LEAVE_OVERDUE'],
+        email: true,
+      },
+      // HR's own copies, so they are listed under Human Resource Dept, not with a manager's (D157).
+      {
+        key: 'hr_undecided_soon',
+        label: 'Undecided Leave About To Start',
+        description: 'Leave starts the next working day and is still waiting for HR’s final decision.',
+        events: ['LEAVE_UNDECIDED_SOON_HR'],
+        email: true,
+      },
+      {
+        key: 'hr_withdrawn',
+        label: 'Request Withdrawn',
+        description: 'A request waiting for HR was withdrawn and no longer needs a decision.',
+        events: ['LEAVE_WITHDRAWN_HR'],
         email: true,
       },
     ],

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../../lib/api.js';
 import { formatDate } from '../../lib/format.js';
@@ -28,13 +29,17 @@ export default function MembersPage() {
       ) : q.isError ? (
         <LoadError error={q.error} onRetry={() => q.refetch()} />
       ) : (
-        <Body d={q.data} />
+        <MembersBody d={q.data} />
       )}
     </div>
   );
 }
 
-function Body({ d }) {
+/**
+ * The members table with its filter boxes and search. HR's Members page (D157) passes `wide`
+ * for the company and department columns, and `leaveLink` for each person's leave page.
+ */
+export function MembersBody({ d, wide = false, leaveLink }) {
   const [filter, setFilter] = useState('all');
   const [search, setSearch] = useState('');
   const s = d.summary;
@@ -47,7 +52,9 @@ function Body({ d }) {
     const term = search.trim().toLowerCase();
     return (
       !term ||
-      [m.name, m.employeeNumber, m.jobTitle, m.email].some((v) => v && v.toLowerCase().includes(term))
+      [m.name, m.employeeNumber, m.jobTitle, m.email, m.department, m.company].some(
+        (v) => v && v.toLowerCase().includes(term),
+      )
     );
   });
 
@@ -74,7 +81,11 @@ function Body({ d }) {
 
       <Input
         aria-label="Search members"
-        placeholder="Search by name, employee number, job title or email"
+        placeholder={
+          wide
+            ? 'Search by name, employee number, job title, department or email'
+            : 'Search by name, employee number, job title or email'
+        }
         className="max-w-md"
         value={search}
         onChange={(e) => setSearch(e.target.value)}
@@ -89,7 +100,14 @@ function Body({ d }) {
               <Th>First Name</Th>
               <Th>Last Name</Th>
               <Th>Job Title</Th>
-              <Th>Branch</Th>
+              {wide ? (
+                <>
+                  <Th>Department</Th>
+                  <Th>Company</Th>
+                </>
+              ) : (
+                <Th>Branch</Th>
+              )}
               <Th>Employee Number</Th>
               <Th>Contact</Th>
               <Th>Today</Th>
@@ -97,6 +115,11 @@ function Body({ d }) {
               <Th className="text-right">Taken In {d.year}</Th>
               <Th className="text-right">Pending Requests</Th>
               <Th>Next Leave</Th>
+              {leaveLink && (
+                <Th>
+                  <span className="sr-only">Leave</span>
+                </Th>
+              )}
             </tr>
           </thead>
           <tbody>
@@ -105,7 +128,14 @@ function Body({ d }) {
                 <Td className="font-medium">{m.firstName}</Td>
                 <Td className="font-medium">{m.lastName}</Td>
                 <Td>{m.jobTitle || <span className="text-muted">—</span>}</Td>
-                <Td>{m.branch || <span className="text-muted">—</span>}</Td>
+                {wide ? (
+                  <>
+                    <Td>{m.department || <span className="text-muted">—</span>}</Td>
+                    <Td>{m.company || <span className="text-muted">—</span>}</Td>
+                  </>
+                ) : (
+                  <Td>{m.branch || <span className="text-muted">—</span>}</Td>
+                )}
                 <Td className="whitespace-nowrap">
                   {m.employeeNumber || <span className="text-muted">—</span>}
                 </Td>
@@ -145,6 +175,13 @@ function Body({ d }) {
                     <span className="text-muted">None booked</span>
                   )}
                 </Td>
+                {leaveLink && (
+                  <Td>
+                    <Link to={leaveLink(m)} className="btn btn-sm whitespace-nowrap">
+                      View Leave
+                    </Link>
+                  </Td>
+                )}
               </tr>
             ))}
           </tbody>

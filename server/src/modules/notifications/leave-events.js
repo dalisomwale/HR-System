@@ -238,7 +238,8 @@ export async function leaveRequestEvent(
       : await hrOfficers(trx, [r.employee_id]);
     await notify(trx, {
       recipients: without(recipients, actorId, r.employee_id),
-      event: 'LEAVE_WITHDRAWN',
+      // HR's copy has its own type, so it is listed under Human Resource Dept (D157).
+      event: previousManagerId ? 'LEAVE_WITHDRAWN' : 'LEAVE_WITHDRAWN_HR',
       title: declinedOffer ? `Offered dates declined: ${who}` : `Request withdrawn: ${who}`,
       body: declinedOffer
         ? `${who} did not accept the dates you offered and withdrew ${r.reference}. See their reason in the leave system.`
