@@ -82,11 +82,14 @@ function Row({ swatch, outline, label, value }) {
 }
 
 /*
- * Each tile is one cell of a hairline grid (D158, in place of the coloured accents of D133):
- * the ring keeps the same meaning on every tile (used blue, waiting orange).
+ * A small accent per tile so they are easy to tell apart (D133), taken only from the platform's
+ * own colours (styles.css, charts.jsx): Altus navy, the chart orange, the accent green and the chart blue,
+ * in turn, so neighbouring tiles always differ. It marks the top edge, the name and a light tint
+ * behind it; the ring keeps the same meaning on every tile (used blue, waiting orange).
  */
+const ACCENTS = ['#25398d', '#d0700c', '#6f9a2e', '#3a54b4'];
 
-function Tile({ b }) {
+function Tile({ b, accent }) {
   const quota = b.kind === 'BALANCE' || b.kind === 'ALLOWANCE';
   const used = Number(b.taken) || 0;
   const waiting = Number(b.pending) || 0;
@@ -114,13 +117,19 @@ function Tile({ b }) {
         label: `${b.leaveType.name}: ${used} used this year`,
       };
   return (
-    <div className="flex h-full flex-col px-4 py-4">
-      <h3 className="min-h-[2.4rem] text-center text-[11px] leading-tight font-semibold tracking-[0.1em] text-brand uppercase">
+    <div
+      className="flex h-full flex-col overflow-hidden rounded-md border border-rule bg-white shadow-card"
+      style={{ borderTop: `3px solid ${accent}` }}
+    >
+      <h3
+        className="flex min-h-[2.6rem] items-center justify-center px-2 text-center font-head text-xs leading-tight font-semibold tracking-wide uppercase"
+        style={{ color: accent, background: `${accent}14` }}
+      >
         {b.leaveType.name}
       </h3>
-      <div className="flex flex-1 flex-col">
+      <div className="flex flex-1 flex-col p-3 pt-2.5">
         <Ring {...ring} />
-        <div className="mt-3 space-y-1">
+        <div className="mt-2.5 space-y-1">
           {quota && <Row swatch={COLORS.track} outline label="Available" value={daysText(available)} />}
           <Row swatch={COLORS.taken} label={quota ? 'Used' : 'Used This Year'} value={daysText(used)} />
           {waiting > 0 && <Row swatch={COLORS.waiting} label="Waiting" value={daysText(waiting)} />}
@@ -139,10 +148,10 @@ export function BalanceTiles({ items }) {
   const order = { BALANCE: 0, ALLOWANCE: 0, PER_OCCASION: 1, UNLIMITED: 1 };
   const sorted = [...items].sort((x, y) => (order[x.kind] ?? 2) - (order[y.kind] ?? 2));
   return (
-    <ul className="balance-tiles hairgrid grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
-      {sorted.map((b) => (
+    <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+      {sorted.map((b, i) => (
         <li key={b.leaveType.id}>
-          <Tile b={b} />
+          <Tile b={b} accent={ACCENTS[i % ACCENTS.length]} />
         </li>
       ))}
     </ul>

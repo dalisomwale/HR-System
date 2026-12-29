@@ -67,8 +67,8 @@ export function MembersBody({ d, wide = false, leaveLink }) {
             type="button"
             onClick={() => setFilter(key)}
             aria-pressed={filter === key}
-            className={`border-b-2 px-5 py-4 text-left hover:bg-hover ${
-              filter === key ? 'border-brand' : 'border-transparent'
+            className={`rounded-md border bg-white px-4 py-3 text-left hover:border-muted ${
+              filter === key ? 'border-brand ring-1 ring-brand' : 'border-rule'
             }`}
           >
             <p className="font-head text-[1.75rem] leading-tight font-bold text-brand tabular-nums">

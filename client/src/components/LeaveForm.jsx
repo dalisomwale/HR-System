@@ -185,17 +185,17 @@ export function LeaveForm({
   const err = (f) => errors[f]?.message;
 
   return (
-    <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_22rem]">
+    <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_22rem]">
       <Section title="Request Details">
         {available.length === 0 ? (
           <Notice tone="pending" title="No leave types are available yet." />
         ) : (
-          <form onSubmit={handleSubmit(send)} noValidate className="grid gap-4 md:grid-cols-2">
+          <form onSubmit={handleSubmit(send)} noValidate className="grid gap-4 sm:grid-cols-2">
             <Field
               id="leaveTypeId"
               label="Leave Type"
               error={err('leaveTypeId')}
-              className="md:col-span-2"
+              className="sm:col-span-2"
               hint={type?.description}
             >
               <Select
@@ -214,13 +214,13 @@ export function LeaveForm({
               </Select>
             </Field>
             {type?.notAvailableReason && (
-              <div className="md:col-span-2">
+              <div className="sm:col-span-2">
                 <Notice tone="pending">{type.notAvailableReason}</Notice>
               </div>
             )}
 
             {type?.eventRequired && (
-              <Field id="eventDate" label="Date Of Birth" error={err('eventDate')} className="md:col-span-2">
+              <Field id="eventDate" label="Date Of Birth" error={err('eventDate')} className="sm:col-span-2">
                 <Input
                   id="eventDate"
                   type="date"
@@ -250,7 +250,7 @@ export function LeaveForm({
             </Field>
 
             {type?.multipleBirthAllowed && (
-              <label className="flex items-center gap-2 text-sm md:col-span-2">
+              <label className="flex items-center gap-2 text-sm sm:col-span-2">
                 <input type="checkbox" className="size-4" {...register('multipleBirth')} />
                 Multiple Birth (Twins Or More) – Longer Leave Applies
               </label>
@@ -261,7 +261,7 @@ export function LeaveForm({
                 id="noticeShortfallReason"
                 label="Why is this at short notice?"
                 error={err('noticeShortfallReason')}
-                className="md:col-span-2"
+                className="sm:col-span-2"
               >
                 <Textarea
                   id="noticeShortfallReason"
@@ -272,7 +272,7 @@ export function LeaveForm({
               </Field>
             )}
 
-            <Field id="reason" label="Reason" error={err('reason')} className="md:col-span-2">
+            <Field id="reason" label="Reason" error={err('reason')} className="sm:col-span-2">
               <Textarea id="reason" rows={3} invalid={!!err('reason')} {...register('reason')} />
             </Field>
 
@@ -311,13 +311,13 @@ export function LeaveForm({
             </div>
 
             {type?.documentRequired && (
-              <div className="md:col-span-2">
+              <div className="sm:col-span-2">
                 <AttachmentPicker files={files} onChange={setFiles} type={type} />
               </div>
             )}
 
             {(type?.sensitiveAllowed || initial?.sensitive) && (
-              <label className="flex items-start gap-2.5 text-sm md:col-span-2">
+              <label className="flex items-start gap-2.5 text-sm sm:col-span-2">
                 <input
                   type="checkbox"
                   className="mt-0.5 size-4 accent-brand"
@@ -336,11 +336,11 @@ export function LeaveForm({
             )}
 
             {message && (
-              <div className="md:col-span-2">
+              <div className="sm:col-span-2">
                 <Notice tone="danger">{message}</Notice>
               </div>
             )}
-            <div className="form-actions mt-1 md:col-span-2">
+            <div className="flex flex-wrap gap-3 sm:col-span-2">
               <Button type="submit" busy={isSubmitting}>
                 {submitLabel}
               </Button>
@@ -396,7 +396,7 @@ function PreviewPanel({ canPreview, preview }) {
             </ul>
           )}
           {p.balances.map((b) => (
-            <div key={b.year ?? b.window?.label} className="border-l-2 border-rule py-1 pl-3">
+            <div key={b.year ?? b.window?.label} className="rounded-md bg-canvas px-3 py-2">
               {b.year ? (
                 <>
                   <p className="font-medium">Annual leave {b.year}</p>
@@ -478,16 +478,16 @@ function AttachmentPicker({ files, onChange, type }) {
   };
 
   return (
-    <div className="border-t border-rule pt-4">
+    <div className="rounded-md border border-rule p-4">
       <p className="text-sm font-medium">Supporting documents</p>
       <p className="mt-1 text-xs text-muted">
         Required: {type.documentDescription ?? 'a supporting document'}. PDF, JPEG or PNG, up to {MAX_MB} MB
         each. You can also add it later.
       </p>
       {files.length > 0 && (
-        <ul className="mt-3 divide-y divide-rule border-y border-rule">
+        <ul className="mt-3 divide-y divide-rule rounded-md border border-rule">
           {files.map((f, i) => (
-            <li key={`${f.name}-${f.size}`} className="flex items-center gap-3 py-2 text-sm">
+            <li key={`${f.name}-${f.size}`} className="flex items-center gap-3 px-3 py-2 text-sm">
               <FileText className="size-4 shrink-0 text-muted" aria-hidden />
               <span className="min-w-0 flex-1 truncate">{f.name}</span>
               <span className="text-xs text-muted">{size(f.size)}</span>
@@ -559,7 +559,7 @@ function HandoverSheetPicker({ file, onChange, attached, error }) {
       />
       {file ? (
         <div
-          className={`flex h-11 items-center gap-2 rounded-[2px] border bg-white px-3 text-sm ${message ? 'border-danger' : 'border-rule-strong'}`}
+          className={`flex h-[34px] items-center gap-2 rounded-md border bg-white px-3 text-sm ${message ? 'border-danger' : 'border-rule'}`}
         >
           <FileSpreadsheet className="size-4 shrink-0 text-muted" aria-hidden />
           <span className="min-w-0 flex-1 truncate">{file.name}</span>
@@ -577,7 +577,7 @@ function HandoverSheetPicker({ file, onChange, attached, error }) {
         <button
           type="button"
           onClick={() => input.current?.click()}
-          className={`flex h-11 w-full items-center gap-2 rounded-[2px] border bg-white px-3 text-left text-sm hover:border-muted ${message ? 'border-danger' : 'border-rule-strong'}`}
+          className={`flex h-[34px] w-full items-center gap-2 rounded-md border bg-white px-3 text-left text-sm hover:border-muted ${message ? 'border-danger' : 'border-rule'}`}
         >
           <Paperclip className="size-4 shrink-0 text-muted" aria-hidden />
           <span className={attached ? '' : 'text-muted'}>

@@ -40,17 +40,15 @@ export default function RequestPage() {
   const [editing, setEditing] = useState(false);
   const [tab, setTab] = useState('request');
   const decideRef = useRef(null);
-  // Opened from Decide, Approve or Reject in a list: bring the decision box into view. Approve
-  // and Reject (D158) also put the cursor on the Approve button or in the comment box.
+  // Opened from a "Decide" button: bring the decision box into view.
   const wantsDecide = Boolean(location.state?.decide);
-  const intent = ['APPROVE', 'REJECT'].includes(location.state?.decide) ? location.state.decide : null;
   const loaded = Boolean(q.data);
   useEffect(() => {
     if (wantsDecide && loaded && decideRef.current) {
       decideRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      if (!intent) decideRef.current.focus({ preventScroll: true });
+      decideRef.current.focus({ preventScroll: true });
     }
-  }, [wantsDecide, intent, loaded]);
+  }, [wantsDecide, loaded]);
 
   if (q.isPending) return <Loading />;
   if (q.isError) return <LoadError error={q.error} onRetry={() => q.refetch()} />;
@@ -140,8 +138,8 @@ export default function RequestPage() {
                     tabIndex={-1}
                     className="grid scroll-mt-4 gap-4 outline-none lg:sticky lg:top-4 lg:order-last"
                   >
-                    {can.managerDecide && <DecisionPanel request={r} stage="manager" intent={intent} />}
-                    {can.hrDecide && <DecisionPanel request={r} stage="hr" intent={intent} />}
+                    {can.managerDecide && <DecisionPanel request={r} stage="manager" />}
+                    {can.hrDecide && <DecisionPanel request={r} stage="hr" />}
                     {openChange && can.changeManagerDecide && (
                       <ChangeDecisionPanel request={r} change={openChange} stage="manager" />
                     )}
@@ -298,7 +296,7 @@ function useAction(id) {
   return { run, busy, error };
 }
 
-function DecisionPanel({ request: r, stage, intent }) {
+function DecisionPanel({ request: r, stage }) {
   const { run, busy, error } = useAction(r.id);
   const [transferring, setTransferring] = useState(false);
   const [comment, setComment] = useState('');
@@ -336,19 +334,12 @@ function DecisionPanel({ request: r, stage, intent }) {
             rows={3}
             value={comment}
             invalid={!!missing}
-            autoFocus={intent === 'REJECT'}
-            placeholder={intent === 'REJECT' ? 'Why is this request rejected?' : undefined}
             onChange={(e) => setComment(e.target.value)}
           />
         </Field>
         {error && <Notice tone="danger">{error}</Notice>}
         <div className="flex flex-wrap gap-2">
-          <Button
-            busy={busy === 'APPROVE'}
-            disabled={!!busy}
-            autoFocus={intent === 'APPROVE'}
-            onClick={() => decide('APPROVE')}
-          >
+          <Button busy={busy === 'APPROVE'} disabled={!!busy} onClick={() => decide('APPROVE')}>
             Approve
           </Button>
           {isHr && (
@@ -403,7 +394,7 @@ function TransferForm({ request: r, onCancel }) {
     });
   };
   return (
-    <div className="mt-2 grid gap-3 border-t border-rule pt-4 sm:grid-cols-2">
+    <div className="mt-2 grid gap-3 rounded-md border border-rule p-4 sm:grid-cols-2">
       <p className="text-sm sm:col-span-2">
         Asked for: <span className="font-medium">{dateRange(r)}</span> ({days(r.chargeableDays)})
       </p>
@@ -735,11 +726,11 @@ function Approval({ request: r }) {
   ];
   return (
     <Section title="Approval">
-      <ol className="hairgrid grid grid-cols-2">
+      <ol className="grid grid-cols-2 gap-3">
         {stages.map((s) => {
           const d = s.decision;
           return (
-            <li key={s.key} className="p-3 text-sm first:pl-0">
+            <li key={s.key} className="rounded-md border border-rule p-3 text-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-semibold">{s.title}</span>
                 {d ? (

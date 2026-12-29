@@ -58,7 +58,7 @@ import {
 } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '../lib/api.js';
-import LeaveTrail, { pageTitle } from './LeaveTrail.jsx';
+import LeaveTrail from './LeaveTrail.jsx';
 import { LogOutButton, PageFooter, UserAvatar } from './AppFrame.jsx';
 import RequisitionsTrail from './RequisitionsTrail.jsx';
 import ModuleTrail from './ModuleTrail.jsx';
@@ -132,7 +132,7 @@ const subLinkClass = (on) =>
     on ? 'bg-brand-soft font-semibold text-brand' : 'text-ink-2 hover:bg-hover hover:text-brand'
   }`;
 const SECTION_LABEL = 'px-2.5 pt-3.5 pb-1.5 text-[0.7rem] font-medium tracking-[0.1em] text-faint uppercase';
-const SUB_LIST = 'nav-sub mt-0.5 mb-1.5 ml-[21px] flex flex-col gap-px border-l border-rule pl-2.5';
+const SUB_LIST = 'mt-0.5 mb-1.5 ml-[21px] flex flex-col gap-px border-l border-rule pl-2.5';
 const TOGGLE =
   'mb-px flex w-8 shrink-0 items-center justify-center rounded-sm text-muted transition-colors hover:bg-hover hover:text-brand';
 
@@ -938,20 +938,6 @@ export default function AppShell() {
       )}
     </>
   );
-  if (moduleKey === 'leave') {
-    return (
-      <FlatShell
-        user={user}
-        roleText={roleText}
-        appName={appName}
-        nav={nav}
-        menuOpen={menuOpen}
-        setMenuOpen={setMenuOpen}
-        unread={counts.unread}
-        title={pageTitle(pathname)}
-      />
-    );
-  }
   return (
     <div className="min-h-screen bg-canvas">
       <a
@@ -1049,123 +1035,6 @@ export default function AppShell() {
           ) : (
             !inPeople && <LeaveTrail />
           )}
-          <Outlet />
-        </div>
-        <PageFooter />
-      </main>
-    </div>
-  );
-}
-
-/*
- * Leave Management's shell (D158): flat and white, with hairlines in place of boxes.
- * Desktop (1024px and up): the 220px side menu. Tablets: a slim top bar with the menu as a row of
- * tabs under it. Phones: a 56px bar with the logo, the page's name and a button that opens the
- * menu as a drawer from the left.
- */
-function FlatShell({ user, roleText, appName, nav, menuOpen, setMenuOpen, unread, title }) {
-  const close = () => setMenuOpen(false);
-  const me = (
-    <Link
-      to="/profile"
-      onClick={close}
-      className="flex min-w-0 flex-1 items-center gap-[9px]"
-      aria-label={`${fullName(user)}, ${roleText}. My profile`}
-      title="My Profile"
-    >
-      <UserAvatar person={user} />
-      <span className="min-w-0 flex-1 leading-snug">
-        <span className="block truncate text-[0.88rem] font-semibold text-ink">{fullName(user)}</span>
-        <span className="block truncate text-[0.78rem] text-muted">{roleText}</span>
-      </span>
-    </Link>
-  );
-  return (
-    <div className="flat min-h-screen">
-      <a
-        href="#main"
-        className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:bg-white focus:p-2"
-      >
-        Skip to content
-      </a>
-
-      <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b border-rule bg-white px-4 md:px-6 lg:hidden">
-        <Link to="/" className="flex shrink-0 items-center">
-          <img src={logo} alt="Altus Group" className="h-7 w-auto" />
-        </Link>
-        <span className="min-w-0 flex-1 truncate border-l border-rule pl-3 text-[0.95rem] font-semibold text-ink md:hidden">
-          {title}
-        </span>
-        <span className="hidden min-w-0 flex-1 truncate border-l border-rule pl-3 text-[0.72rem] font-semibold tracking-[0.08em] text-muted uppercase md:block">
-          {appName}
-        </span>
-        <div className="hidden max-w-[16rem] items-center gap-2 md:flex">
-          {me}
-          <LogOutButton icon />
-        </div>
-        <button
-          type="button"
-          className="relative -mr-2 p-2 text-ink md:hidden"
-          aria-label={menuOpen ? 'Close menu' : 'Open menu'}
-          aria-expanded={menuOpen}
-          onClick={() => setMenuOpen((o) => !o)}
-        >
-          {menuOpen ? <X className="size-5" /> : <Menu className="size-5" />}
-          {!menuOpen && unread > 0 && (
-            <span aria-hidden className="absolute top-1.5 right-1.5 size-2 rounded-full bg-danger" />
-          )}
-        </button>
-      </header>
-
-      <nav aria-label="Main" className="flat-tabs sticky top-14 z-20 hidden md:flex lg:hidden">
-        {nav}
-      </nav>
-
-      {menuOpen && (
-        <button
-          type="button"
-          aria-label="Close menu"
-          className="fixed inset-0 z-30 bg-slate-900/30 md:hidden"
-          onClick={close}
-        />
-      )}
-
-      <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-[85vw] max-w-[320px] flex-col border-r border-rule bg-white transition-transform duration-200 md:hidden lg:flex lg:w-[220px] lg:translate-x-0 ${
-          menuOpen ? 'translate-x-0' : '-translate-x-full'
-        }`}
-      >
-        <div className="flex items-start gap-2 border-b border-rule px-5 pt-5 pb-4">
-          <Link to="/" onClick={close} className="block min-w-0 flex-1">
-            <img src={logo} alt="Altus Group" className="block h-auto w-full max-w-[160px]" />
-            <span className="mt-2 block text-[0.7rem] font-semibold tracking-[0.08em] text-muted uppercase">
-              {appName}
-            </span>
-          </Link>
-          <button
-            type="button"
-            className="-mr-2 p-2 text-ink lg:hidden"
-            aria-label="Close menu"
-            onClick={close}
-          >
-            <X className="size-5" />
-          </button>
-        </div>
-        <nav aria-label="Main" className="flex-1 overflow-y-auto px-2 pt-1.5 pb-2.5">
-          {nav}
-        </nav>
-        <div className="flex items-center gap-[9px] border-t border-rule px-4 py-3">
-          {me}
-          <LogOutButton icon />
-        </div>
-      </aside>
-
-      <main
-        id="main"
-        className="flex min-h-screen min-w-0 flex-col px-4 py-6 md:px-6 lg:ml-[220px] lg:px-10 lg:py-8"
-      >
-        <div className="w-full max-w-[1400px] [&>*]:mx-0! [&>*]:max-w-none!">
-          <LeaveTrail />
           <Outlet />
         </div>
         <PageFooter />

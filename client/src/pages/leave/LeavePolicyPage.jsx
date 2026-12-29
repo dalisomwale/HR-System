@@ -20,7 +20,7 @@ export default function LeavePolicyPage() {
             <EmptyState title="No Leave Types Are Active Yet" />
           </div>
         ) : (
-          <ul className="divide-y divide-rule border-y border-rule">
+          <ul className="divide-y divide-rule rounded-md border border-rule bg-white shadow-card">
             {q.data.items.map((t) => {
               const needs = [
                 t.dayBasis === 'CALENDAR_DAYS' ? 'Counted in calendar days' : 'Counted in working days',
@@ -33,7 +33,7 @@ export default function LeavePolicyPage() {
               return (
                 <li
                   key={t.id}
-                  className="flex flex-col gap-3 py-4 sm:flex-row sm:items-start sm:justify-between"
+                  className="flex flex-col gap-3 p-4 sm:flex-row sm:items-start sm:justify-between"
                 >
                   <div className="min-w-0">
                     <h2 className="font-head text-base font-semibold text-ink">{t.name}</h2>
@@ -41,10 +41,7 @@ export default function LeavePolicyPage() {
                     {needs.length > 0 && (
                       <ul className="mt-2 flex flex-wrap gap-1.5">
                         {needs.map((n) => (
-                          <li
-                            key={n}
-                            className="border-l border-rule pl-2 text-xs text-ink-2 first:border-l-0 first:pl-0"
-                          >
+                          <li key={n} className="rounded-sm bg-canvas px-2 py-0.5 text-xs text-ink">
                             {n}
                           </li>
                         ))}

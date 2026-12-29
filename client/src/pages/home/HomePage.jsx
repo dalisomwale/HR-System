@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import { useQuery } from '@tanstack/react-query';
-import { CalendarPlus, ClipboardCheck, LayoutGrid, Plus, Scale, ShieldCheck } from 'lucide-react';
+import { CalendarPlus, ClipboardCheck, LayoutGrid, Scale, ShieldCheck } from 'lucide-react';
 import { api } from '../../lib/api.js';
 import { can, hasRole, seesWholeGroup, useMe } from '../../lib/auth.jsx';
 import { formatDate } from '../../lib/format.js';
@@ -8,7 +8,6 @@ import { days } from '../../lib/leave.js';
 import {
   ActionTile,
   ActionTiles,
-  ButtonLink,
   Kpi,
   KpiRow,
   LoadError,
@@ -30,15 +29,7 @@ export default function HomePage() {
 
   return (
     <div className="stack">
-      <PageHeader
-        title="Home"
-        description={<TodayDate />}
-        actions={
-          <ButtonLink to="/leave/apply">
-            <Plus aria-hidden /> New Leave Request
-          </ButtonLink>
-        }
-      />
+      <PageHeader title="Home" actions={<TodayDate />} />
       {q.isPending ? (
         <Loading />
       ) : q.isError ? (

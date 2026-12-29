@@ -130,9 +130,9 @@ function DocList({ request: r, docs, kind, canAdd }) {
         </p>
       )}
       {docs.length > 0 && (
-        <ul className="divide-y divide-rule border-y border-rule">
+        <ul className="divide-y divide-rule rounded-md border border-rule">
           {docs.map((d) => (
-            <li key={d.id} className="flex items-center gap-3 py-2 text-sm">
+            <li key={d.id} className="flex items-center gap-3 px-3 py-2 text-sm">
               {d.restricted ? (
                 <Lock className="size-4 shrink-0 text-muted" aria-hidden />
               ) : (
