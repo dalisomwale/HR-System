@@ -44,16 +44,11 @@ function LeaveItem({ r, today, mode }) {
         })();
   return (
     <li>
-      <Link
-        to={`/leave/requests/${r.id}`}
-        className={`flex items-center gap-3 rounded-md border border-rule border-l-4 bg-white p-3 hover:bg-hover ${
-          mode === 'active' ? 'border-l-accent-green' : 'border-l-brand'
-        }`}
-      >
+      <Link to={`/leave/requests/${r.id}`} className="flex items-center gap-3 py-3 hover:bg-hover">
         <div className="min-w-0 flex-1">
-          <p className="font-medium text-ink">{r.leaveType.name}</p>
+          <p className="font-semibold text-ink">{r.leaveType.name}</p>
           <p className="text-sm text-muted">{dateRange(r)}</p>
-          <p className={`mt-1 text-xs font-semibold ${mode === 'active' ? 'text-ok' : 'text-brand'}`}>
+          <p className={`mt-0.5 text-xs font-semibold ${mode === 'active' ? 'text-ok' : 'text-brand'}`}>
             {when} · {days(r.chargeableDays)}
           </p>
         </div>
@@ -65,17 +60,14 @@ function LeaveItem({ r, today, mode }) {
 
 function Column({ title, items, empty, today, mode }) {
   return (
-    <section className="rounded-md border border-rule bg-canvas/40 p-4">
-      <h2 className="mb-3 flex items-center justify-between font-head text-base font-semibold text-ink">
-        {title}
-        <span className="rounded-full bg-white px-2 py-0.5 text-xs font-medium text-muted">
-          {items.length}
-        </span>
+    <section className="border-t border-rule pt-4">
+      <h2 className="mb-1 font-head text-base font-semibold text-ink">
+        {title} <span className="font-normal text-muted">({items.length})</span>
       </h2>
       {items.length === 0 ? (
-        <p className="text-sm text-muted">{empty}</p>
+        <p className="py-3 text-sm text-muted">{empty}</p>
       ) : (
-        <ul className="space-y-2">
+        <ul className="divide-y divide-rule">
           {items.map((r) => (
             <LeaveItem key={r.id} r={r} today={today} mode={mode} />
           ))}
@@ -96,7 +88,7 @@ export function LeaveHistory({ year }) {
     .sort((a, b) => b.startDate.localeCompare(a.startDate));
   return (
     <div className="stack">
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-x-8 gap-y-6 lg:grid-cols-2">
         <Column
           title="Active Leave"
           items={active}
@@ -112,45 +104,75 @@ export function LeaveHistory({ year }) {
           mode="upcoming"
         />
       </div>
-      <section>
+      <section className="border-t border-rule pt-4">
         <h2 className="mb-2 font-head text-base font-semibold text-ink">Leave History {year}</h2>
         {past.length === 0 ? (
           <div className="card p-0">
             <EmptyState title={`No Past Leave In ${year}`} />
           </div>
         ) : (
-          <Table>
-            <thead>
-              <tr>
-                <Th>Leave Type</Th>
-                <Th>Dates</Th>
-                <Th className="text-right">Days</Th>
-                <Th>Status</Th>
-                <Th>Reference</Th>
-              </tr>
-            </thead>
-            <tbody>
+          <>
+            <ul className="m-list">
               {past.map((r) => (
-                <tr key={r.id}>
-                  <Td>
-                    <span className="font-medium">{r.leaveType.name}</span>
-                  </Td>
-                  <Td>{dateRange(r)}</Td>
-                  <Td className="text-right tabular-nums">{r.chargeableDays}</Td>
-                  <Td>
+                <li key={r.id}>
+                  <div className="m-top">
+                    <span className="min-w-0 truncate">{r.leaveType.name}</span>
+                    <span className="m-days">{days(r.chargeableDays)}</span>
+                  </div>
+                  <p className="m-sub">
+                    {r.reference} · {dateRange(r)}
+                  </p>
+                  <p className="m-sub">
                     <Badge tone={r.status === 'APPROVED' ? 'ok' : STATUS_TONES[r.status]}>
                       {r.status === 'APPROVED' ? 'Taken' : statusLabel(r)}
                     </Badge>
-                  </Td>
-                  <Td>
-                    <Link to={`/leave/requests/${r.id}`} className="font-medium text-brand hover:underline">
-                      {r.reference}
-                    </Link>
-                  </Td>
-                </tr>
+                  </p>
+                  <div className="m-links">
+                    <span className="row-links">
+                      <Link to={`/leave/requests/${r.id}`}>View</Link>
+                    </span>
+                  </div>
+                </li>
               ))}
-            </tbody>
-          </Table>
+            </ul>
+            <div className="m-hide">
+              <Table>
+                <thead>
+                  <tr>
+                    <Th>Leave Type</Th>
+                    <Th>Dates</Th>
+                    <Th className="text-right">Days</Th>
+                    <Th>Status</Th>
+                    <Th>Reference</Th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {past.map((r) => (
+                    <tr key={r.id}>
+                      <Td>
+                        <span className="font-medium">{r.leaveType.name}</span>
+                      </Td>
+                      <Td>{dateRange(r)}</Td>
+                      <Td className="text-right tabular-nums">{r.chargeableDays}</Td>
+                      <Td>
+                        <Badge tone={r.status === 'APPROVED' ? 'ok' : STATUS_TONES[r.status]}>
+                          {r.status === 'APPROVED' ? 'Taken' : statusLabel(r)}
+                        </Badge>
+                      </Td>
+                      <Td>
+                        <Link
+                          to={`/leave/requests/${r.id}`}
+                          className="font-medium text-brand hover:underline"
+                        >
+                          {r.reference}
+                        </Link>
+                      </Td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Table>
+            </div>
+          </>
         )}
       </section>
     </div>

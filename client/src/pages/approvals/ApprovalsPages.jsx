@@ -4,7 +4,7 @@ import { api } from '../../lib/api.js';
 import { formatDate, formatDateTime } from '../../lib/format.js';
 import { CHANGE_LABELS, dateRange, days } from '../../lib/leave.js';
 import { Badge, EmptyState, LoadError, Loading, PageHeader, Table, Td, Th } from '../../components/ui.jsx';
-import { RequestTable } from '../leave/MyLeavePage.jsx';
+import { RequestTable, RowLinks } from '../leave/MyLeavePage.jsx';
 
 function Block({ title, children, empty, count }) {
   return (
@@ -23,7 +23,41 @@ function Block({ title, children, empty, count }) {
   );
 }
 
+const fullName = (e) => [e.firstName, e.lastName].filter(Boolean).join(' ');
+
 function ChangeTable({ items }) {
+  return (
+    <>
+      <ul className="m-list">
+        {items.map((c) => (
+          <li key={c.id}>
+            <div className="m-top">
+              <span className="min-w-0 truncate">{fullName(c.employee)}</span>
+              <span className="m-days">{c.daysToReverse == null ? '–' : days(c.daysToReverse)}</span>
+            </div>
+            <p className="m-sub">
+              {c.leaveType} · {formatDate(c.startDate)} – {formatDate(c.endDate)}
+            </p>
+            <p className="m-sub">{CHANGE_LABELS[c.reasonType] ?? 'Cancellation'}</p>
+            <div className="m-links">
+              <span className="row-links">
+                <Link to={`/leave/requests/${c.leaveRequestId}`} state={{ decide: true }}>
+                  Decide
+                </Link>
+                <Link to={`/leave/requests/${c.leaveRequestId}`}>View</Link>
+              </span>
+            </div>
+          </li>
+        ))}
+      </ul>
+      <div className="m-hide">
+        <ChangeGrid items={items} />
+      </div>
+    </>
+  );
+}
+
+function ChangeGrid({ items }) {
   return (
     <Table>
       <thead>
@@ -101,6 +135,39 @@ export function ManagerApprovalsPage() {
 
 /** HR decisions of the last 90 days: what was decided, by whom, and when. */
 function DecidedTable({ items }) {
+  return (
+    <>
+      <ul className="m-list">
+        {items.map((r) => {
+          const [label, tone] = DECISION[r.decision.action] ?? [r.decision.action, 'neutral'];
+          return (
+            <li key={`${r.id}-${r.decision.id}`}>
+              <div className="m-top">
+                <span className="min-w-0 truncate">{fullName(r.employee)}</span>
+                <span className="m-days">{days(r.chargeableDays)}</span>
+              </div>
+              <p className="m-sub">
+                {r.leaveType.name} · {dateRange(r)}
+              </p>
+              <p className="m-sub">
+                <Badge tone={tone}>{label}</Badge>
+                {r.decision.by && ` by ${r.decision.by}`} · {formatDateTime(r.decision.at)}
+              </p>
+              <div className="m-links">
+                <RowLinks r={r} />
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      <div className="m-hide">
+        <DecidedGrid items={items} />
+      </div>
+    </>
+  );
+}
+
+function DecidedGrid({ items }) {
   return (
     <Table>
       <thead>

@@ -78,7 +78,7 @@ export default function ReportsPage({ base = '/api/reports', listInMenu = false 
             </Field>
             <nav
               aria-label="Reports"
-              className="hidden self-start rounded-md border border-rule bg-white py-2 shadow-card xl:block"
+              className="report-nav hidden self-start rounded-md border border-rule bg-white py-2 shadow-card xl:block"
             >
               <ul>
                 {items.map((r) => (
@@ -124,7 +124,7 @@ function Filters({ report, options, applied, onApply }) {
         e.preventDefault();
         onApply(v);
       }}
-      className="flex flex-wrap items-end gap-3 rounded-md border border-rule bg-white p-4"
+      className="report-filters flex flex-wrap items-end gap-3 rounded-md border border-rule bg-white p-4"
     >
       {has('from') && (
         <Field className={FIELD} id="from" label="From">

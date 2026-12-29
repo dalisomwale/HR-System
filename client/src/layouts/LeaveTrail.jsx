@@ -37,6 +37,16 @@ const PAGES = {
   '/admin/users': 'Users',
 };
 
+/** The page's name for the phone top bar (D158). */
+export function pageTitle(pathname) {
+  if (PAGES[pathname]) return PAGES[pathname];
+  if (pathname === '/hr') return 'Overview';
+  if (/^\/leave\/requests\/\d+/.test(pathname)) return 'Leave Request';
+  if (/^\/hr\/members\/\d+/.test(pathname)) return 'Member';
+  if (/^\/admin\/leave-types\/\d+/.test(pathname)) return 'Leave Type';
+  return ROOT.label;
+}
+
 export default function LeaveTrail() {
   const { pathname } = useLocation();
   const [search] = useSearchParams();

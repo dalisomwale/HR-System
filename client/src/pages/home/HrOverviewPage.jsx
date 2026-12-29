@@ -189,13 +189,10 @@ function Body({ d }) {
 /** One card per company on the group overview (D157); each opens that company's overview. */
 function CompanyCards({ items }) {
   return (
-    <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+    <ul className="hairgrid grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
       {items.map((c) => (
         <li key={c.id}>
-          <Link
-            to={`/hr?companyId=${c.id}`}
-            className="block h-full rounded-md border border-rule bg-white px-4 py-3 shadow-card hover:border-brand"
-          >
+          <Link to={`/hr?companyId=${c.id}`} className="block h-full px-5 py-4 hover:bg-hover">
             <span className="block font-semibold text-ink">{c.name}</span>
             <span className="block text-xs text-muted">
               {c.staff} {c.staff === 1 ? 'person' : 'people'}
