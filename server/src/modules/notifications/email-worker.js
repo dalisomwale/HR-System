@@ -24,7 +24,7 @@ export async function processOutbox(db, transport, { batchSize = 20, logger } = 
       .limit(batchSize)
       .forUpdate()
       .skipLocked()
-      .select('id', 'to_address', 'subject', 'body_html', 'body_text', 'attempts');
+      .select('id', 'to_address', 'cc_addresses', 'subject', 'body_html', 'body_text', 'attempts');
     if (rows.length) {
       await trx('email_outbox')
         .whereIn(
@@ -46,6 +46,12 @@ export async function processOutbox(db, transport, { batchSize = 20, logger } = 
     try {
       const { messageId } = await transport.send({
         to: m.to_address,
+        cc: m.cc_addresses
+          ? m.cc_addresses
+              .split(',')
+              .map((a) => a.trim())
+              .filter(Boolean)
+          : [],
         subject: m.subject,
         html: m.body_html,
         text: m.body_text,

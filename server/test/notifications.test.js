@@ -526,6 +526,98 @@ describe('choosing which notifications are sent (D113)', () => {
   });
 });
 
+describe('who gets each application’s emails (D159)', () => {
+  it('copies chosen people on a kind of email, once each, and sends the copy with it', async () => {
+    const boss2 = await db('employees').where({ id: boss.id }).first('email');
+    const put = await as(admin).put('/api/notification-settings/leave', {
+      items: [{ key: 'awaiting_manager', inApp: true, email: true, copies: [boss.id, hr.id] }],
+    });
+    expect(put.status, JSON.stringify(put.body)).toBe(200);
+    const item = put.body.groups.flatMap((g) => g.items).find((i) => i.key === 'awaiting_manager');
+    expect(item.copies.map((c) => c.id).sort()).toEqual([boss.id, hr.id].sort());
+
+    await submitAnnual();
+    const [mail] = await mails(mgr.id);
+    expect(mail.cc_addresses.split(', ').sort()).toEqual(
+      [boss2.email, (await db('employees').where({ id: hr.id }).first('email')).email].sort(),
+    );
+    // A copy, not a notification of their own: nothing else is queued for them.
+    expect(await mails(boss.id)).toHaveLength(0);
+    expect((await notes(boss.id)).filter((n) => n.event_type === 'LEAVE_AWAITING_MANAGER')).toHaveLength(0);
+
+    const sent = [];
+    await processOutbox(db, { send: async (m) => (sent.push(m), { messageId: 'x' }) });
+    expect(sent.find((m) => m.to === mail.to_address).cc.sort()).toEqual(
+      mail.cc_addresses.split(', ').sort(),
+    );
+  });
+
+  it('switches one person’s emails off in one application only; they still get the notification', async () => {
+    expect(
+      (await as(emp).put(`/api/notification-settings/leave/people/${mgr.id}`, { emailsOn: false })).status,
+    ).toBe(403);
+    const off = await as(admin).put(`/api/notification-settings/leave/people/${mgr.id}`, { emailsOn: false });
+    expect(off.body).toEqual({ id: mgr.id, emailsOn: false });
+    const list = (await as(admin).get('/api/notification-settings/leave')).body.people;
+    expect(list.find((p) => p.id === mgr.id)).toMatchObject({ member: true, emailsOn: false });
+    expect(await db('audit_log').where({ action: 'EMAILS_SWITCHED_OFF' }).first('id')).toBeTruthy();
+
+    await submitAnnual();
+    expect((await notes(mgr.id)).map((n) => n.event_type)).toEqual(['LEAVE_AWAITING_MANAGER']);
+    expect(await mails(mgr.id)).toHaveLength(0);
+    expect(await mails(emp.id)).toHaveLength(1);
+
+    // Off in Leave Management does not touch the other applications.
+    await notify(db, { recipients: [mgr.id], event: 'VACANCY_OPENED', title: 'Vacancy open' });
+    expect((await mails(mgr.id)).map((m) => m.event_type)).toEqual(['VACANCY_OPENED']);
+
+    await as(admin).put(`/api/notification-settings/leave/people/${mgr.id}`, { emailsOn: true });
+    await notify(db, { recipients: [mgr.id], event: 'LEAVE_AWAITING_MANAGER', title: 'Again' });
+    expect(await mails(mgr.id)).toHaveLength(2);
+  });
+
+  it('gives every application its own settings, behind its own right', async () => {
+    for (const app of ['inventory', 'float', 'recruitment', 'performance']) {
+      expect((await as(emp).get(`/api/notification-settings/${app}`)).status).toBe(403);
+      const got = await as(admin).get(`/api/notification-settings/${app}`);
+      expect(got.status).toBe(200);
+      expect(got.body.groups.length).toBeGreaterThan(0);
+    }
+    // A key from another application is refused.
+    const wrong = await as(admin).put('/api/notification-settings/float', {
+      items: [{ key: 'leave_submitted', inApp: true, email: false }],
+    });
+    expect(wrong.status).toBe(400);
+    // Only people who use the Float System are listed as getting its emails.
+    const people = (await as(admin).get('/api/notification-settings/float')).body.people;
+    expect(people.find((p) => p.id === emp.id).member).toBe(false);
+    expect(people.find((p) => p.id === admin.id).member).toBe(true);
+    expect(
+      (await as(admin).put(`/api/notification-settings/float/people/${emp.id}`, { emailsOn: false })).status,
+    ).toBe(400);
+
+    // Switching an application's email off stops it; the notification is still sent.
+    await as(admin).put('/api/notification-settings/recruitment', {
+      items: [{ key: 'rc_vacancy_opened', inApp: true, email: false }],
+    });
+    await notify(db, { recipients: [mgr.id], event: 'VACANCY_OPENED', title: 'Vacancy open' });
+    expect((await notes(mgr.id)).map((n) => n.event_type)).toEqual(['VACANCY_OPENED']);
+    expect(await mails(mgr.id)).toHaveLength(0);
+  });
+
+  it('sends to the first person copied when no one else gets it', async () => {
+    await as(admin).put('/api/notification-settings/recruitment', {
+      items: [{ key: 'rc_vacancy_opened', inApp: true, email: true, copies: [boss.id, hr.id] }],
+    });
+    await as(admin).put(`/api/notification-settings/recruitment/people/${mgr.id}`, { emailsOn: false });
+    await notify(db, { recipients: [mgr.id], event: 'VACANCY_OPENED', title: 'Vacancy open' });
+    const rows = await db('email_outbox').where({ event_type: 'VACANCY_OPENED' });
+    expect(rows).toHaveLength(1);
+    expect(rows[0].cc_addresses).toBeTruthy();
+    expect([boss.id, hr.id]).toContain(rows[0].recipient_id);
+  });
+});
+
 describe('reminders and escalation', () => {
   it('escalates an undecided request once, to the manager, their manager and HR, without approving it', async () => {
     const r = await submitAnnual();
@@ -584,6 +676,16 @@ describe('email content', () => {
       text,
     });
     expect(mime).not.toMatch(/^Bcc:/m);
+    const copied = buildMime({
+      from: 'a@x.test',
+      to: 'b@x.test',
+      cc: ['c@x.test', 'd@x.test\r\nBcc: e@x.test'],
+      subject: 'S',
+      html,
+      text,
+    });
+    expect(copied).toContain('Cc: c@x.test, d@x.testBcc: e@x.test');
+    expect(copied).not.toMatch(/^Bcc:/m);
     expect(mime).toContain('From: "Altus Portal" <leave@example.test>');
     expect(mime).toContain('multipart/alternative');
     expect(mime).toContain('Content-Type: text/plain; charset=UTF-8');

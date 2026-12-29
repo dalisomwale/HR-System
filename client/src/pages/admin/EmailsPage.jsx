@@ -139,7 +139,10 @@ export default function EmailsPage() {
               {d.items.map((m) => (
                 <tr key={m.id}>
                   <Td className="whitespace-nowrap">{formatDateTime(m.createdAt)}</Td>
-                  <Td>{m.to}</Td>
+                  <Td>
+                    {m.to}
+                    {m.cc && <span className="block text-xs text-muted">Cc: {m.cc}</span>}
+                  </Td>
                   <Td>
                     {m.subject}
                     {m.lastError && <span className="mt-0.5 block text-xs text-danger">{m.lastError}</span>}

@@ -132,6 +132,7 @@ export function requisitionRoutes({ db, config, logger }) {
         rolesAdmin: c.rolesAdmin,
         auditAdmin: c.auditAdmin,
         alertsAdmin: c.alertsAdmin,
+        notificationsAdmin: c.notificationsAdmin,
         role: c.inventoryRole,
         waiting: Number(waiting.n),
       });

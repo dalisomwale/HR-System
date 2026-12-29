@@ -100,6 +100,7 @@ export async function requisitionContext(db, user) {
   ctx.rolesAdmin = isAdmin;
   ctx.auditAdmin = isAdmin;
   ctx.alertsAdmin = isAdmin;
+  ctx.notificationsAdmin = isAdmin;
   ctx.inventoryRole = isAdmin ? 'System Administrator' : null;
   return ctx;
 }
@@ -158,6 +159,7 @@ function roleContext({ user, me, perms, role }) {
   ctx.rolesAdmin = can('admin.roles');
   ctx.auditAdmin = can('admin.audit');
   ctx.alertsAdmin = can('admin.alerts');
+  ctx.notificationsAdmin = can('admin.notifications');
   ctx.canOpen =
     ctx.canRaise ||
     ctx.it ||
@@ -174,7 +176,8 @@ function roleContext({ user, me, perms, role }) {
     ctx.usersAdmin ||
     ctx.rolesAdmin ||
     ctx.auditAdmin ||
-    ctx.alertsAdmin;
+    ctx.alertsAdmin ||
+    ctx.notificationsAdmin;
   return ctx;
 }
 

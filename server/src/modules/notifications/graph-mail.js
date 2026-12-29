@@ -82,8 +82,8 @@ export function createGraphTransport(
 
   return {
     name: 'graph',
-    async send({ to, subject, html, text }) {
-      const mime = Buffer.from(buildMime({ from: sender, to, subject, html, text }), 'utf8').toString(
+    async send({ to, cc = [], subject, html, text }) {
+      const mime = Buffer.from(buildMime({ from: sender, to, cc, subject, html, text }), 'utf8').toString(
         'base64',
       );
       const bearer = await accessToken();

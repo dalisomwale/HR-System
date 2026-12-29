@@ -5,7 +5,7 @@ import { writeAudit } from '../audit/audit.service.js';
 import { asyncHandler, idParam, pagination } from '../../utils/validation.js';
 import { badRequest, conflict, notFound } from '../../utils/errors.js';
 import { APP_PREFIXES, notify, notificationSettings } from './notify.service.js';
-import { HR_EVENTS, TEAM_EVENTS, leaveNotificationSettings, notificationByKey } from './catalog.js';
+import { HR_EVENTS, TEAM_EVENTS, notificationByKey, notificationSettingsFor } from './catalog.js';
 
 const view = (n) => ({
   id: n.id,
@@ -150,6 +150,7 @@ export function adminEmailRoutes({ db, config }) {
         .select(
           'id',
           'to_address',
+          'cc_addresses',
           'subject',
           'event_type',
           'status',
@@ -166,6 +167,7 @@ export function adminEmailRoutes({ db, config }) {
         items: rows.map((r) => ({
           id: r.id,
           to: r.to_address,
+          cc: r.cc_addresses ?? null,
           subject: r.subject,
           event: r.event_type,
           status: r.status,
@@ -236,34 +238,134 @@ export function adminEmailRoutes({ db, config }) {
   return router;
 }
 
+/** The right that opens each application's Notification Settings (D113, D159). */
+export const SETTINGS_PERMS = {
+  leave: 'leave.notifications',
+  inventory: 'admin.notifications',
+  float: 'float.notifications',
+  recruitment: 'recruitment.notifications',
+  performance: 'performance.notifications',
+};
+const OPEN_TO_EVERYONE = new Set(['leave', 'recruitment', 'performance']);
+const DIRECTORS = ['EXECUTIVE_DIRECTOR', 'MANAGING_DIRECTOR', 'ACCOUNTS_DIRECTOR'];
+
 /**
- * Leave management › Admin › Notifications (D113): which leave notifications are sent, and which
- * are also emailed. Mounted behind the Notifications right (leave.notifications).
+ * Who has access to an application, for its list of people who get its emails (D159). Leave,
+ * Recruitment and Performance are open to everyone; the Float System to those with a role in it;
+ * the Inventory System to those with a role in it and, as in D105, managers, directors and the
+ * IT, Accounts and Stores departments. The System Administrator has every application.
  */
-export function notificationSettingsRoutes({ db }) {
+export async function applicationMembers(db, app) {
+  const active = db('employees').where({ status: 'ACTIVE' });
+  if (OPEN_TO_EVERYONE.has(app)) return active.clone().pluck('id');
+  const ids = new Set();
+  const add = (list) => list.forEach((id) => ids.add(id));
+  add(
+    await db('access_users as u')
+      .join('employees as e', 'e.id', 'u.employee_id')
+      .where({ 'u.module': app, 'u.is_active': true, 'e.status': 'ACTIVE' })
+      .pluck('e.id'),
+  );
+  const positions = app === 'inventory' ? ['HR_ADMIN', ...DIRECTORS, 'DEPARTMENT_MANAGER'] : ['HR_ADMIN'];
+  add(
+    await db('employee_roles as er')
+      .join('roles as r', 'r.id', 'er.role_id')
+      .join('employees as e', 'e.id', 'er.employee_id')
+      .whereIn('r.code', positions)
+      .where('e.status', 'ACTIVE')
+      .pluck('e.id'),
+  );
+  if (app === 'inventory') {
+    add(
+      await active
+        .clone()
+        .whereIn(
+          'id',
+          db('employees')
+            .where({ status: 'ACTIVE' })
+            .whereNotNull('line_manager_id')
+            .select('line_manager_id'),
+        )
+        .pluck('id'),
+    );
+    add(
+      await active
+        .clone()
+        .whereIn('department_id', db('requisition_departments').select('department_id'))
+        .pluck('id'),
+    );
+  }
+  return [...ids];
+}
+
+/** Everyone active, for choosing who is copied; with whether they use the application and get its emails. */
+async function peopleFor(db, app) {
+  const members = new Set(await applicationMembers(db, app));
+  const off = new Set(await db('email_optouts').where({ module: app }).pluck('employee_id'));
+  const rows = await db('employees as e')
+    .leftJoin('departments as d', 'd.id', 'e.department_id')
+    .where('e.status', 'ACTIVE')
+    .orderBy(['e.first_name', 'e.last_name'])
+    .select('e.id', 'e.first_name', 'e.last_name', 'e.job_title', 'e.email', 'd.name as department');
+  return rows.map((r) => ({
+    id: r.id,
+    name: `${r.first_name} ${r.last_name}`,
+    jobTitle: r.job_title ?? null,
+    department: r.department ?? null,
+    hasEmail: Boolean(r.email),
+    member: members.has(r.id),
+    emailsOn: !off.has(r.id),
+  }));
+}
+
+/**
+ * An application's Notification Settings (D113, D159): which notifications are sent and emailed,
+ * who is copied on each email, and which of the application's users get its emails.
+ */
+export function notificationSettingsRoutes({ db, app = 'leave' }) {
   const router = Router();
-  // ── Which leave notifications are sent and emailed (D113) ─────────────────────────────────
+  const page = async (x = db) => ({
+    app,
+    emailEnabled: notificationSettings().emailEnabled,
+    groups: await notificationSettingsFor(x, app),
+    people: await peopleFor(x, app),
+  });
   router.get(
     '/',
     asyncHandler(async (req, res) => {
-      res.json({
-        emailEnabled: notificationSettings().emailEnabled,
-        groups: await leaveNotificationSettings(db),
-      });
+      res.json(await page());
     }),
   );
+
   const settingsSchema = z.object({
-    items: z.array(z.object({ key: z.string().max(60), inApp: z.boolean(), email: z.boolean() })).max(100),
+    items: z
+      .array(
+        z.object({
+          key: z.string().max(60),
+          inApp: z.boolean(),
+          email: z.boolean(),
+          copies: z.array(z.number().int().positive()).max(50).optional(),
+        }),
+      )
+      .max(100),
   });
   router.put(
     '/',
     asyncHandler(async (req, res) => {
       const { items } = settingsSchema.parse(req.body);
       for (const i of items) {
-        if (!notificationByKey(i.key)) throw badRequest('One of the notifications no longer exists.');
+        if (notificationByKey(i.key)?.app !== app) {
+          throw badRequest('One of the notifications no longer exists.');
+        }
+      }
+      const wanted = [...new Set(items.flatMap((i) => i.copies ?? []))];
+      if (wanted.length) {
+        const found = await db('employees').whereIn('id', wanted).where({ status: 'ACTIVE' }).pluck('id');
+        if (found.length !== wanted.length)
+          throw badRequest('Someone chosen to be copied is not an active employee.');
       }
       await db.transaction(async (trx) => {
-        const before = await leaveNotificationSettings(trx);
+        const before = await notificationSettingsFor(trx, app);
         const was = new Map(before.flatMap((g) => g.items).map((i) => [i.key, i]));
         const changed = [];
         for (const i of items) {
@@ -271,11 +373,14 @@ export function notificationSettingsRoutes({ db }) {
           const inApp = Boolean(n.required) || i.inApp;
           const email = inApp && i.email;
           const old = was.get(i.key);
-          if (old.inApp === inApp && old.email === email) continue;
+          const oldCopies = old.copies.map((c) => c.id).sort((a, b) => a - b);
+          const copies = i.copies ? [...new Set(i.copies)].sort((a, b) => a - b) : oldCopies;
+          const copiesChanged = JSON.stringify(copies) !== JSON.stringify(oldCopies);
+          if (old.inApp === inApp && old.email === email && !copiesChanged) continue;
           changed.push({
             notification: n.label,
-            before: { sent: old.inApp, emailed: old.email },
-            after: { sent: inApp, emailed: email },
+            before: { sent: old.inApp, emailed: old.email, copied: old.copies.map((c) => c.name) },
+            after: { sent: inApp, emailed: email, copied: copies },
           });
           await trx('notification_settings')
             .insert({
@@ -287,24 +392,86 @@ export function notificationSettingsRoutes({ db }) {
             })
             .onConflict('notification_key')
             .merge();
+          if (copiesChanged) {
+            await trx('notification_copies').where({ notification_key: i.key }).del();
+            if (copies.length) {
+              await trx('notification_copies').insert(
+                copies.map((employeeId) => ({
+                  notification_key: i.key,
+                  employee_id: employeeId,
+                  created_by: req.user.id,
+                })),
+              );
+            }
+          }
         }
         if (changed.length) {
+          // Names of those copied, for the audit trail.
+          const ids = [...new Set(changed.flatMap((c) => c.after.copied))];
+          const names = new Map(
+            (await trx('employees').whereIn('id', ids).select('id', 'first_name', 'last_name')).map((e) => [
+              e.id,
+              `${e.first_name} ${e.last_name}`,
+            ]),
+          );
+          for (const c of changed) c.after.copied = c.after.copied.map((id) => names.get(id) ?? String(id));
           await writeAudit(trx, {
             ...auditContext(req),
             action: 'NOTIFICATION_SETTINGS_UPDATED',
             entityType: 'system_setting',
-            entityId: 'leave_notifications',
+            entityId: `${app}_notifications`,
             before: Object.fromEntries(changed.map((c) => [c.notification, c.before])),
             after: Object.fromEntries(changed.map((c) => [c.notification, c.after])),
           });
         }
       });
-      res.json({
-        emailEnabled: notificationSettings().emailEnabled,
-        groups: await leaveNotificationSettings(db),
-      });
+      res.json(await page());
     }),
   );
 
+  // Emails on or off for one person in this application (D159). Off: they still get the
+  // application's notifications in the system, but no emails from it.
+  const personSchema = z.object({ emailsOn: z.boolean() });
+  router.put(
+    '/people/:id',
+    asyncHandler(async (req, res) => {
+      const id = idParam(req);
+      const { emailsOn } = personSchema.parse(req.body);
+      const e = await db('employees').where({ id, status: 'ACTIVE' }).first('id', 'first_name', 'last_name');
+      if (!e) throw notFound('Employee not found.');
+      if (!(await applicationMembers(db, app)).includes(id)) {
+        throw badRequest('This person does not use this application.');
+      }
+      await db.transaction(async (trx) => {
+        const was = !(await trx('email_optouts').where({ module: app, employee_id: id }).first());
+        if (was === emailsOn) return;
+        if (emailsOn) await trx('email_optouts').where({ module: app, employee_id: id }).del();
+        else await trx('email_optouts').insert({ module: app, employee_id: id, created_by: req.user.id });
+        await writeAudit(trx, {
+          ...auditContext(req),
+          action: emailsOn ? 'EMAILS_SWITCHED_ON' : 'EMAILS_SWITCHED_OFF',
+          entityType: 'employee',
+          entityId: id,
+          before: { application: app, emails: was ? 'on' : 'off' },
+          after: {
+            application: app,
+            emails: emailsOn ? 'on' : 'off',
+            name: `${e.first_name} ${e.last_name}`,
+          },
+        });
+      });
+      res.json({ id, emailsOn });
+    }),
+  );
+
+  return router;
+}
+
+/** Every application's Notification Settings, each behind its own right (D159). */
+export function appNotificationSettingsRoutes(deps) {
+  const router = Router();
+  for (const [app, perm] of Object.entries(SETTINGS_PERMS)) {
+    router.use(`/${app}`, requirePerm(perm), notificationSettingsRoutes({ ...deps, app }));
+  }
   return router;
 }

@@ -357,7 +357,7 @@ const LEAVE_ADMIN = [
   { to: '/admin/audit', label: 'Audit Trail', icon: History, perm: 'leave.audit' },
   { to: '/admin/settings', label: 'Workflow Settings', icon: Settings2, perm: 'leave.settings' },
   { to: '/admin/emails', label: 'Emails', icon: Mail, perm: 'leave.emails' },
-  { to: '/admin/notifications', label: 'Notifications', icon: BellRing, perm: 'leave.notifications' },
+  { to: '/admin/notifications', label: 'Notification Settings', icon: BellRing, perm: 'leave.notifications' },
 ];
 const PEOPLE_ADMIN = [
   { to: '/people/users', label: 'Users', icon: Users, perm: 'people.users' },
@@ -582,6 +582,9 @@ function RequisitionsNav({ counts: unread = {}, onNavigate }) {
     ...(a.auditAdmin ? [{ to: '/inventory/audit', label: 'Audit Trail', icon: History }] : []),
     ...(a.orgAdmin ? [{ to: '/inventory/settings', label: 'Requisition Departments', icon: Building2 }] : []),
     ...(a.alertsAdmin ? [{ to: '/inventory/alerts', label: 'Stock Alerts', icon: BellRing }] : []),
+    ...(a.notificationsAdmin
+      ? [{ to: '/inventory/notification-settings', label: 'Notification Settings', icon: Mail }]
+      : []),
   ];
   return (
     <>
@@ -643,6 +646,12 @@ function FloatNav({ user, counts: unread = {}, onNavigate }) {
     { to: '/float/users', label: 'Users', icon: Users, perm: 'float.users' },
     { to: '/float/roles', label: 'Roles', icon: KeyRound, perm: 'float.roles' },
     { to: '/float/audit', label: 'Audit Trail', icon: History, perm: 'float.audit' },
+    {
+      to: '/float/notification-settings',
+      label: 'Notification Settings',
+      icon: Mail,
+      perm: 'float.notifications',
+    },
     {
       to: '/float/branches',
       label: 'Branches',
@@ -708,6 +717,12 @@ function RecruitmentNav({ user, counts: unread = {}, onNavigate }) {
     { to: '/recruitment/users', label: 'Users', icon: Users, perm: 'recruitment.users' },
     { to: '/recruitment/roles', label: 'Roles', icon: KeyRound, perm: 'recruitment.roles' },
     { to: '/recruitment/audit', label: 'Audit Trail', icon: History, perm: 'recruitment.audit' },
+    {
+      to: '/recruitment/notification-settings',
+      label: 'Notification Settings',
+      icon: Mail,
+      perm: 'recruitment.notifications',
+    },
   ];
   const counts = {
     ...unread,
@@ -761,6 +776,12 @@ function PerformanceNav({ user, counts: unread = {}, onNavigate }) {
     { to: '/performance/users', label: 'Users', icon: Users, perm: 'performance.users' },
     { to: '/performance/roles', label: 'Roles', icon: KeyRound, perm: 'performance.roles' },
     { to: '/performance/audit', label: 'Audit Trail', icon: History, perm: 'performance.audit' },
+    {
+      to: '/performance/notification-settings',
+      label: 'Notification Settings',
+      icon: Mail,
+      perm: 'performance.notifications',
+    },
   ];
   const counts = {
     ...unread,

@@ -8,9 +8,16 @@
  *   required  asks someone to act, so it is always sent in the system (only the email can be
  *             switched off): an approver's queue item, or an employee asked to answer
  *
- * Notifications not listed here (the other applications', the test email) are always sent, and
- * emailed (D149).
+ * The other applications' notifications have the same choices (D159, catalog-apps.js). Any
+ * notification not listed (the test email) is always sent, and emailed (D149).
  */
+
+import {
+  FLOAT_NOTIFICATION_GROUPS,
+  INVENTORY_NOTIFICATION_GROUPS,
+  PERFORMANCE_NOTIFICATION_GROUPS,
+  RECRUITMENT_NOTIFICATION_GROUPS,
+} from './catalog-apps.js';
 
 export const LEAVE_NOTIFICATION_GROUPS = [
   {
@@ -227,24 +234,52 @@ export const TEAM_EVENTS = LEAVE_NOTIFICATION_GROUPS.filter((g) => g.team).flatM
 export const HR_EVENTS = LEAVE_NOTIFICATION_GROUPS.filter((g) => g.hr).flatMap((g) =>
   g.items.flatMap((n) => n.events),
 );
-const BY_KEY = new Map(LEAVE_NOTIFICATIONS.map((n) => [n.key, n]));
-const BY_EVENT = new Map(LEAVE_NOTIFICATIONS.flatMap((n) => n.events.map((e) => [e, n])));
+/** Every application's notifications, by application (D159): Leave's above, the others' in catalog-apps.js. */
+export const NOTIFICATION_GROUPS = {
+  leave: LEAVE_NOTIFICATION_GROUPS,
+  inventory: INVENTORY_NOTIFICATION_GROUPS,
+  float: FLOAT_NOTIFICATION_GROUPS,
+  recruitment: RECRUITMENT_NOTIFICATION_GROUPS,
+  performance: PERFORMANCE_NOTIFICATION_GROUPS,
+};
+export const NOTIFICATION_APPS = Object.keys(NOTIFICATION_GROUPS);
+const ALL = Object.entries(NOTIFICATION_GROUPS).flatMap(([app, groups]) =>
+  groups.flatMap((g) => g.items.map((n) => ({ ...n, app }))),
+);
+const BY_KEY = new Map(ALL.map((n) => [n.key, n]));
+const BY_EVENT = new Map(ALL.flatMap((n) => n.events.map((e) => [e, n])));
+/** A notification by its key, with the application it belongs to. */
 export const notificationByKey = (key) => BY_KEY.get(key);
 
-/** Whether an event is sent in the system and by email, from the System Admin's choices. */
+/**
+ * Whether an event is sent in the system and by email, and who is copied on its email, from the
+ * System Admin's choices (D113, D159). Events not listed (the test email) are always sent.
+ */
 export async function ruleFor(db, event) {
   const n = BY_EVENT.get(event);
-  if (!n) return { inApp: true, email: true };
+  if (!n) return { inApp: true, email: true, copies: [] };
   const row = await db('notification_settings').where({ notification_key: n.key }).first();
   const inApp = n.required || (row ? Boolean(row.in_app) : true);
-  return { inApp, email: inApp && (row ? Boolean(row.email) : n.email) };
+  const copies = await db('notification_copies').where({ notification_key: n.key }).pluck('employee_id');
+  return { inApp, email: inApp && (row ? Boolean(row.email) : n.email), copies };
 }
 
-/** Every leave notification with its current choice, grouped as on the page. */
-export async function leaveNotificationSettings(db) {
-  const rows = await db('notification_settings').select();
+/** An application's notifications with their current choices and copies, grouped as on the page. */
+export async function notificationSettingsFor(db, app) {
+  const groups = NOTIFICATION_GROUPS[app] ?? [];
+  const keys = groups.flatMap((g) => g.items.map((n) => n.key));
+  const rows = keys.length
+    ? await db('notification_settings').whereIn('notification_key', keys).select()
+    : [];
   const saved = new Map(rows.map((r) => [r.notification_key, r]));
-  return LEAVE_NOTIFICATION_GROUPS.map((g) => ({
+  const copyRows = keys.length
+    ? await db('notification_copies as c')
+        .join('employees as e', 'e.id', 'c.employee_id')
+        .whereIn('c.notification_key', keys)
+        .orderBy(['e.first_name', 'e.last_name'])
+        .select('c.notification_key', 'e.id', 'e.first_name', 'e.last_name', 'e.status')
+    : [];
+  return groups.map((g) => ({
     title: g.title,
     hint: g.hint,
     items: g.items.map((n) => {
@@ -254,11 +289,18 @@ export async function leaveNotificationSettings(db) {
         key: n.key,
         label: n.label,
         description: n.description,
+        to: n.to ?? null,
         required: Boolean(n.required),
         inApp,
         email: inApp && (row ? Boolean(row.email) : n.email),
         emailByDefault: n.email,
+        copies: copyRows
+          .filter((c) => c.notification_key === n.key)
+          .map((c) => ({ id: c.id, name: `${c.first_name} ${c.last_name}`, active: c.status === 'ACTIVE' })),
       };
     }),
   }));
 }
+
+/** Leave's notifications, as on Leave Management › Admin › Notification Settings (D113). */
+export const leaveNotificationSettings = (db) => notificationSettingsFor(db, 'leave');

@@ -45,7 +45,7 @@ export async function notify(
   const email = given ?? { app: appOfEvent(event), intro: body ?? '' };
   const ids = [...new Set(recipients.filter((x) => Number.isInteger(x)))];
   if (!ids.length) return { notified: 0, emailed: 0 };
-  // Leave notifications the System Admin switched off are not sent (D113).
+  // Notifications the System Admin switched off are not sent (D113, D159).
   const rule = await ruleFor(trx, event);
   if (!rule.inApp) return { notified: 0, emailed: 0 };
   const people = await trx('employees')
@@ -69,29 +69,53 @@ export async function notify(
   let emailed = 0;
   if (email && rule.email && settings.emailEnabled) {
     const url = link && settings.appUrl ? `${settings.appUrl}${link}` : undefined;
-    const rows = people
-      .filter((p) => p.email)
-      .map((p) => {
-        const { html, text } = renderEmail({
-          greetingName: p.first_name,
-          heading: email.heading ?? title,
-          intro: email.intro,
-          rows: email.rows,
-          action: email.action,
-          url,
-          app: email.app,
-        });
-        return {
-          recipient_id: p.id,
-          to_address: p.email,
-          subject: `${SENDER_NAME} - ${email.subject ?? title}`.slice(0, 255),
-          body_html: html,
-          body_text: text,
-          event_type: event,
-          entity_type: entityType ?? null,
-          entity_id: entityId ?? null,
-        };
+    // People the System Admin switched emails off for in this application get the notification
+    // in the system only (D159).
+    const app = appOfEvent(event);
+    const recipientIds = people.map((p) => p.id);
+    const copyIds = rule.copies.filter((id) => !recipientIds.includes(id));
+    const optedOut = new Set(
+      await trx('email_optouts')
+        .where({ module: app })
+        .whereIn('employee_id', [...recipientIds, ...copyIds])
+        .pluck('employee_id'),
+    );
+    const to = people.filter((p) => p.email && !optedOut.has(p.id));
+    // Those copied on this kind of email (D159): on the first email only, so one copy each.
+    const copies = copyIds.length
+      ? (
+          await trx('employees')
+            .whereIn('id', copyIds)
+            .where({ status: 'ACTIVE' })
+            .whereNotNull('email')
+            .select('id', 'first_name', 'email')
+        ).filter((c) => !optedOut.has(c.id))
+      : [];
+    // With nobody else to send it to, the first person copied receives it, the rest copied.
+    const main = to.length ? to : copies.slice(0, 1);
+    const cc = (to.length ? copies : copies.slice(1)).map((c) => c.email);
+    const rows = main.map((p, i) => {
+      const { html, text } = renderEmail({
+        greetingName: p.first_name,
+        heading: email.heading ?? title,
+        intro: email.intro,
+        rows: email.rows,
+        action: email.action,
+        url,
+        app: email.app,
       });
+      return {
+        recipient_id: p.id,
+        to_address: p.email,
+        cc_addresses: i === 0 && cc.length ? cc.join(', ') : null,
+        subject: `${SENDER_NAME} - ${email.subject ?? title}`.slice(0, 255),
+        body_html: html,
+        body_text: text,
+        event_type: event,
+        entity_type: entityType ?? null,
+        entity_id: entityId ?? null,
+      };
+    });
     if (rows.length) await trx('email_outbox').insert(rows);
     emailed = rows.length;
   }

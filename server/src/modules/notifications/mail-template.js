@@ -93,7 +93,8 @@ ${url ? `<p style="margin:0 0 20px 0"><a href="${escape(url)}" style="display:in
  * RFC 5322 message with text and HTML alternatives, for Graph's MIME sendMail.
  * Header values are encoded so no input can add a header.
  */
-export function buildMime({ from, to, subject, html, text }) {
+/** The message as MIME, for Microsoft Graph. `cc`: addresses copied on it (D159). */
+export function buildMime({ from, to, cc = [], subject, html, text }) {
   const boundary = `altus-${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`;
   const b64 = (s) => Buffer.from(s, 'utf8').toString('base64').replace(/.{76}/g, '$&\r\n');
   const encodedSubject = `=?UTF-8?B?${Buffer.from(subject.replace(/[\r\n]+/g, ' '), 'utf8').toString('base64')}?=`;
@@ -101,6 +102,7 @@ export function buildMime({ from, to, subject, html, text }) {
   return [
     `From: "${SENDER_NAME}" <${safeAddress(from)}>`,
     `To: ${safeAddress(to)}`,
+    ...(cc.length ? [`Cc: ${cc.map(safeAddress).join(', ')}`] : []),
     `Subject: ${encodedSubject}`,
     'MIME-Version: 1.0',
     `Content-Type: multipart/alternative; boundary="${boundary}"`,

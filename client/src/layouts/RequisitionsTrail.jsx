@@ -23,6 +23,7 @@ const PAGES = {
   '/inventory/roles': ['Roles'],
   '/inventory/alerts': ['Stock Alerts'],
   '/inventory/audit': ['Audit Trail'],
+  '/inventory/notification-settings': ['Notification Settings'],
 };
 const PARENT = { Requisitions: '/inventory/requests', 'Manage Stock': '/inventory/stock' };
 

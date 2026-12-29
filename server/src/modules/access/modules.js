@@ -45,6 +45,24 @@ const ADMIN_AREAS = (prefix) => [
   },
 ];
 
+/**
+ * Notification Settings in each application (D113, D159): which notifications are sent and
+ * emailed, who is copied on each email, and who gets the application's emails.
+ */
+const NOTIFICATIONS_AREA = (perm) => ({
+  key: 'notifications',
+  label: 'Notification Settings',
+  hint: 'Which notifications and emails are sent, and to whom',
+  levels: [
+    ['No access', "Can't open Notification Settings.", []],
+    [
+      'Manage',
+      'Choose which notifications are sent and emailed, who is copied on each email, and who gets emails.',
+      [perm],
+    ],
+  ],
+});
+
 const LEAVE_AREAS = [
   {
     // D146. Like the Department Manager position, but given through a Leave role.
@@ -158,19 +176,7 @@ const LEAVE_AREAS = [
       ['View & resend', 'See every email the system sent and resend failed ones.', ['leave.emails']],
     ],
   },
-  {
-    key: 'notifications',
-    label: 'Notifications',
-    hint: 'Which leave notifications are sent and emailed',
-    levels: [
-      ['No access', "Can't open Notifications.", []],
-      [
-        'Manage',
-        'Choose which leave notifications are sent, and which of them are also emailed.',
-        ['leave.notifications'],
-      ],
-    ],
-  },
+  NOTIFICATIONS_AREA('leave.notifications'),
   ...ADMIN_AREAS('leave.'),
 ];
 
@@ -364,6 +370,7 @@ const INVENTORY_AREAS = [
       ],
     ],
   },
+  NOTIFICATIONS_AREA('admin.notifications'),
   ...ADMIN_AREAS('admin.'),
 ];
 
@@ -411,6 +418,7 @@ const RECRUITMENT_AREAS = [
       ],
     ],
   },
+  NOTIFICATIONS_AREA('recruitment.notifications'),
   ...ADMIN_AREAS('recruitment.'),
 ];
 
@@ -455,6 +463,7 @@ const PERFORMANCE_AREAS = [
       ],
     ],
   },
+  NOTIFICATIONS_AREA('performance.notifications'),
   ...ADMIN_AREAS('performance.'),
 ];
 
@@ -524,6 +533,7 @@ const FLOAT_AREAS = [
       ],
     ],
   },
+  NOTIFICATIONS_AREA('float.notifications'),
   ...ADMIN_AREAS('float.'),
 ];
 

@@ -31,7 +31,7 @@ const PAGES = {
   '/reports': 'Leave Reports',
   '/admin/roles': 'Roles',
   '/admin/settings': 'Workflow Settings',
-  '/admin/notifications': 'Notifications',
+  '/admin/notifications': 'Notification Settings',
   '/admin/emails': 'Emails',
   '/admin/audit': 'Audit Trail',
   '/admin/users': 'Users',

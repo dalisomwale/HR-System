@@ -17,7 +17,10 @@ import { delegationRoutes } from './modules/delegations/delegations.routes.js';
 import { documentRoutes } from './modules/documents/documents.routes.js';
 import { dashboardRoutes } from './modules/dashboard/dashboard.routes.js';
 import { peopleRoutes } from './modules/people/people.routes.js';
-import { notificationRoutes } from './modules/notifications/notifications.routes.js';
+import {
+  appNotificationSettingsRoutes,
+  notificationRoutes,
+} from './modules/notifications/notifications.routes.js';
 import { configureNotifications } from './modules/notifications/notify.service.js';
 import { reportRoutes } from './modules/reports/reports.routes.js';
 import { loadRequisitionContext, need } from './modules/requisitions/access.js';
@@ -180,6 +183,8 @@ export function createApp({ config, db, logger, entra = null, sessionStore }) {
   app.use('/api/dashboard', dashboardRoutes(deps));
   app.use('/api/people', peopleRoutes(deps));
   app.use('/api/notifications', notificationRoutes(deps));
+  // Each application's Notification Settings (D159).
+  app.use('/api/notification-settings', appNotificationSettingsRoutes(deps));
   app.use('/api/reports', reportRoutes(deps));
   // Recruitment management (D114).
   app.use('/api/recruitment', recruitmentRoutes(deps));

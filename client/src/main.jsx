@@ -290,6 +290,10 @@ createRoot(document.getElementById('root')).render(
               <Route path="branches" element={<Navigate to="/people/branches" replace />} />
               <Route path="settings" element={rqPage(<RequisitionSettingsPage />, (a) => a.orgAdmin)} />
               <Route path="alerts" element={rqPage(<StockAlertsPage />, (a) => a.alertsAdmin)} />
+              <Route
+                path="notification-settings"
+                element={rqPage(<NotificationSettingsPage app="inventory" />, (a) => a.notificationsAdmin)}
+              />
               <Route path="suppliers" element={rqPage(<SuppliersPage />, (a) => a.stock)} />
               <Route
                 path="users"
@@ -346,6 +350,10 @@ createRoot(document.getElementById('root')).render(
                 path="audit"
                 element={need('recruitment.audit', <AuditTrailPage module="recruitment" />)}
               />
+              <Route
+                path="notification-settings"
+                element={need('recruitment.notifications', <NotificationSettingsPage app="recruitment" />)}
+              />
             </Route>
             {/* Performance management (D115): everyone has their own appraisal. */}
             <Route path="performance">
@@ -379,6 +387,10 @@ createRoot(document.getElementById('root')).render(
               <Route
                 path="audit"
                 element={need('performance.audit', <AuditTrailPage module="performance" />)}
+              />
+              <Route
+                path="notification-settings"
+                element={need('performance.notifications', <NotificationSettingsPage app="performance" />)}
               />
             </Route>
             {/* The Float system (D117, D126): AMS cash and float, its own module. */}
@@ -426,6 +438,10 @@ createRoot(document.getElementById('root')).render(
                 element={need('float.roles', <AccessRolesPage module="float" base="/float" />)}
               />
               <Route path="audit" element={need('float.audit', <AuditTrailPage module="float" />)} />
+              <Route
+                path="notification-settings"
+                element={need('float.notifications', <NotificationSettingsPage app="float" />)}
+              />
             </Route>
             <Route path="requisitions/float/*" element={<ToFloat />} />
             <Route path="requisitions/*" element={<ToInventory />} />
